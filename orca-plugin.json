@@ -9,7 +9,7 @@
     "name": "coldfire-x",
     "url": "https://github.com/coldfire-x"
   },
-  "repository": "https://github.com/coldfire-x/agent-calendar",
+  "repository": "https://github.com/coldfire-x/orca-agent-calendar",
   "license": "MIT",
   "icon": "images/icon.png",
   "cover": {

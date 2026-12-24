@@ -21,7 +21,7 @@ One calendar for you, your agents and your bots, inside [Orca](https://github.co
 Agent Calendar needs Orca 1.4.276 or newer, and [Node.js](https://nodejs.org) 20 or newer on your `PATH` for the agents' tools.
 
 ```sh
-orca plugin install coldfire-x/agent-calendar
+orca plugin install coldfire-x/orca-agent-calendar
 ```
 
 Orca shows what the plugin may do and asks you to approve it. Then press **Calendar** in the status bar, or run **Open calendar** from the command palette. The first time, Orca adds a small folder workspace named Calendar, because a full-size page needs a file to open.
