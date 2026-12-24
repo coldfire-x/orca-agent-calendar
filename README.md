@@ -28,14 +28,30 @@ Orca shows what the plugin may do and asks you to approve it. Then press **Calen
 
 ## Let your agents use it
 
-- **Agents** that Orca starts after the install get the calendar's tools. You can switch them off for an agent or a workspace in **Settings → MCP servers**.
-- **Bots** also need **Your MCP servers** switched on in the bot's own tools settings.
+The tools carry their own instructions, so you never explain how the calendar works. Give an agent the tools, then say what you want.
 
-Then ask in plain words:
+**1. Give them the tools, once**
+
+- **Bots:** in the bot's tools settings, switch on **Your MCP servers**. Do this for each bot that should use the calendar.
+- **Agents** such as Claude Code or Codex: every agent Orca starts after the install has the tools. Restart one that was already running. You can switch the tools off for an agent or a workspace in **Settings → MCP servers**.
+
+**2. Ask in plain words**
 
 > Add your plan for next week to the calendar.
 
 > Read the calendar before you suggest a release date.
+
+> Put the 2.1 release in the calendar: submit on 28 December, three working days of review.
+
+> Highlight 1 to 3 January as no releases.
+
+**3. Make it a habit (optional)**
+
+Add a line like this to a bot's standing instructions:
+
+> Keep the shared calendar current. Read it before you plan or promise a date, add your own work with dates, and never move my tasks or a release without asking through the calendar.
+
+To check that a bot has the tools, ask it "What's on the calendar this week?". If it has no calendar tool, the switch in step 1 is off or the bot needs a restart.
 
 | Tool | What it does |
 | --- | --- |
