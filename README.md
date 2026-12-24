@@ -1,0 +1,96 @@
+# Agent Calendar
+
+One calendar for you, your agents and your bots, inside [Orca](https://github.com/stablyai/orca). They add their plans, highlight the days that matter, and ask before they move yours.
+
+![A month with releases and bot work as large blocks](images/month.png)
+
+## What you can do
+
+- **See everyone's work together.** Day, week, month, year, and a plan view that works like a Gantt chart. There is a sidebar panel too.
+- **Plan releases.** Give a release a submit day and the number of working days its review takes. The calendar works out the answer date and warns you when the plan is late. Move the release and its open steps move with it.
+- **Highlight days.** Mark a launch, or a period such as "No releases", so nobody misses it.
+- **Filter** by person, bot, agent or project.
+- **Stay in charge.** When an agent wants to move your task or a release, nothing moves. You get a request with the old and new dates, and you accept or decline.
+
+![A bot asks to submit a release a day earlier](images/request.png)
+
+![The plan view](images/plan.png)
+
+## Install
+
+Agent Calendar needs Orca 1.4.276 or newer, and [Node.js](https://nodejs.org) 20 or newer on your `PATH` for the agents' tools.
+
+```sh
+orca plugin install coldfire-x/agent-calendar
+```
+
+Orca shows what the plugin may do and asks you to approve it. Then press **Calendar** in the status bar, or run **Open calendar** from the command palette. The first time, Orca adds a small folder workspace named Calendar, because a full-size page needs a file to open.
+
+## Let your agents use it
+
+- **Agents** that Orca starts after the install get the calendar's tools. You can switch them off for an agent or a workspace in **Settings → MCP servers**.
+- **Bots** also need **Your MCP servers** switched on in the bot's own tools settings.
+
+Then ask in plain words:
+
+> Add your plan for next week to the calendar.
+
+> Read the calendar before you suggest a release date.
+
+| Tool | What it does |
+| --- | --- |
+| `calendar_read` | Reads plans, releases, blocked periods, and answers to the agent's requests |
+| `calendar_add` | Adds plans, milestones and highlighted days; without a date, the item goes to your inbox |
+| `calendar_add_release` | Adds a release with its steps, review days and due date |
+| `calendar_update` | Changes the agent's own work, or asks you to move something else |
+| `calendar_delete` | Deletes the agent's own work |
+
+An agent may change the work it does itself, and items it added that are not yours. For your tasks, other agents' work and every release it can only ask for new dates.
+
+This rule prevents accidents; it is not a security wall. Agents say who they are, and an agent that can edit files on your computer could edit the calendar file too.
+
+## Your data
+
+Everything is in one file on your computer: `~/.agent-calendar/calendar.json`. The plugin sends nothing over the network and collects nothing. An agent that reads the calendar passes what it reads to its own AI provider, like any other text it works with. Uninstalling the plugin leaves the file, so delete the folder yourself if you no longer want it.
+
+## What the plugin may do
+
+Orca asks you to approve these:
+
+| Access | Why |
+| --- | --- |
+| Runs its own code | Keeps the calendar file, and tells the page when an agent changed it |
+| Read workspaces | Finds the Calendar workspace |
+| Change workspaces | Opens the calendar page in it |
+| Show notifications | Tells you when an agent asks for something; you can turn this off in the calendar |
+| MCP server `calendar` | Gives agents the five tools above |
+
+## Known limits
+
+- Weeks start on Sunday.
+- Holidays: none, or China for 2027. Regions are in [`src/holidays.mjs`](src/holidays.mjs), and more are welcome.
+- It does not sync with Apple Calendar or Google Calendar.
+- The pages need the Orca desktop app; Orca in a web browser cannot show them.
+- Agents on another computer, over SSH or in WSL do not reach this calendar.
+
+## Develop
+
+There is no build step and there are no dependencies.
+
+```sh
+node --test test/*.test.mjs   # rules, file and MCP server
+node tools/page.mjs           # the pages in headless Chrome, with the real worker
+node tools/page.mjs images    # draw the listing images again
+orca plugin validate .
+orca plugin dev watch .       # load this folder into Orca
+```
+
+- `src/core.mjs`: the rules, shared by the pages, the worker and the agents' tools
+- `src/store.mjs`: the calendar file and its lock
+- `src/worker.mjs`: runs in Orca
+- `src/mcp.mjs`: the agents' tools
+- `ui/`: the two pages
+
+## Licence
+
+[MIT](LICENSE)

@@ -1,0 +1,99 @@
+{
+  "$schema": "https://raw.githubusercontent.com/stablyai/orca/main/docs/schemas/plugins/orca-plugin.v2.schema.json",
+  "manifestVersion": 2,
+  "id": "agent-calendar",
+  "name": "Agent Calendar",
+  "version": "0.1.0",
+  "description": "One calendar for you, your agents and your bots. They add their plans, highlight important days, and ask before moving yours.",
+  "author": {
+    "name": "coldfire-x",
+    "url": "https://github.com/coldfire-x"
+  },
+  "repository": "https://github.com/coldfire-x/agent-calendar",
+  "license": "MIT",
+  "icon": "images/icon.png",
+  "cover": {
+    "path": "images/cover.png",
+    "alt": "A month in Agent Calendar with releases, bot work and a request as large coloured blocks"
+  },
+  "screenshots": [
+    {
+      "path": "images/month.png",
+      "alt": "The month view with large blocks for releases and work",
+      "caption": "Releases, bot work and your own tasks in one month"
+    },
+    {
+      "path": "images/request.png",
+      "alt": "The inbox with a bot asking to move a release, showing old and new dates",
+      "caption": "A bot asks before it moves your dates"
+    },
+    {
+      "path": "images/plan.png",
+      "alt": "The plan view, a Gantt chart of releases and their steps",
+      "caption": "Every release with its steps, reviews and deadlines"
+    }
+  ],
+  "engines": {
+    "orca": ">=1.4.276"
+  },
+  "execution": "trusted-worker",
+  "pluginApi": 1,
+  "main": "src/worker.mjs",
+  "contributes": {
+    "panels": [
+      {
+        "id": "calendar",
+        "title": "Calendar",
+        "icon": "calendar",
+        "entry": "ui/panel.html"
+      }
+    ],
+    "customEditors": [
+      {
+        "id": "calendar",
+        "title": "Calendar",
+        "extensions": [
+          ".agentcal"
+        ],
+        "entry": "ui/calendar.html",
+        "frame": "isolated"
+      }
+    ],
+    "commands": [
+      {
+        "id": "open",
+        "title": "Open calendar"
+      }
+    ],
+    "statusBarItems": [
+      {
+        "id": "next",
+        "text": "Calendar",
+        "icon": "calendar",
+        "tooltip": "Open the calendar",
+        "command": "open"
+      }
+    ],
+    "mcpServers": [
+      {
+        "name": "calendar",
+        "command": "node",
+        "args": [
+          "-e",
+          "const p=require('path'),h=process.env.AGENT_CALENDAR_HOME||p.join(require('os').homedir(),'.agent-calendar');import(require('url').pathToFileURL(p.join(h,'server.mjs')).href)"
+        ]
+      }
+    ]
+  },
+  "capabilities": [
+    {
+      "kind": "workspace:read"
+    },
+    {
+      "kind": "workspace:write"
+    },
+    {
+      "kind": "notifications:show"
+    }
+  ]
+}
