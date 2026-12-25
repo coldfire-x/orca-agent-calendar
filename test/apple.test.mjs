@@ -20,7 +20,7 @@ const plan = (apple) => {
 }
 
 test('events carry the dates, the time, who does it and the state', () => {
-  const doc = plan('mac')
+  const doc = plan('on')
   const events = eventsFor(doc)
   const find = (title) => events.find((e) => e.title === title)
   assert.deepEqual(
@@ -48,11 +48,11 @@ test('copies on a change only, reports trouble, and takes the copy away when tur
   await push(plan('off'))
   assert.equal(jobs.length, 0, 'off by default: Apple Calendar is never touched')
 
-  const doc = plan('icloud')
+  const doc = plan('on')
   await push(doc)
   await push(doc)
   assert.equal(jobs.length, 1, 'the same plan is copied once')
-  assert.deepEqual([jobs[0].place, jobs[0].calendar, jobs[0].events.length], ['icloud', null, 4])
+  assert.deepEqual([jobs[0].place, jobs[0].calendar, jobs[0].events.length], ['on', null, 4])
   assert.equal(JSON.parse(await readFile(join(home, 'apple.json'), 'utf8')).calendar, 'cal-1')
 
   Object.values(doc.items)[0].title = 'Atlas 2.2'

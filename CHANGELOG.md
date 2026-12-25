@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.1
+
+- Apple Calendar is now one switch, in the sidebar panel too. It uses iCloud when your Mac does. Shown on macOS only.
+
 ## 0.2.0
 
 - Copy the plan to its own calendar in Apple Calendar, on this Mac or in iCloud. One-way, and off until you turn it on.

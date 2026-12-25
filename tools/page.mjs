@@ -22,6 +22,13 @@ if (!chromePath) throw new Error('Set CHROME to a Chrome or Chromium executable'
 
 const home = await mkdtemp(join(tmpdir(), 'agent-calendar-page-'))
 process.env.AGENT_CALENDAR_HOME = join(home, 'data')
+// The checks turn the Apple Calendar switch on; this stand-in keeps them away from the real one.
+process.env.AGENT_CALENDAR_OSASCRIPT = join(home, 'osascript')
+await writeFile(
+  process.env.AGENT_CALENDAR_OSASCRIPT,
+  `#!/bin/sh\ncat >/dev/null\necho '{"calendar":"stand-in","place":"iCloud","count":0}'\n`,
+  { mode: 0o755 }
+)
 
 /** The worker as Orca runs it, with the host calls it makes recorded. */
 async function startWorker() {

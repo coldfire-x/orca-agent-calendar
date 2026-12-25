@@ -42,7 +42,7 @@ export function eventsFor(doc) {
 
 function runScript(job) {
   return new Promise((resolve, reject) => {
-    const child = spawn('/usr/bin/osascript', ['-l', 'JavaScript', SCRIPT], { timeout: TIMEOUT_MS })
+    const child = spawn(process.env.AGENT_CALENDAR_OSASCRIPT || '/usr/bin/osascript', ['-l', 'JavaScript', SCRIPT], { timeout: TIMEOUT_MS })
     let out = ''
     let bad = ''
     child.stdout.setEncoding('utf8').on('data', (text) => (out += text))
@@ -95,14 +95,14 @@ export function createAppleSync({
   }
   async function copy() {
     const doc = latest
-    const place = ['mac', 'icloud'].includes(doc.settings.apple) ? doc.settings.apple : 'off'
+    const place = doc.settings.apple === 'on' ? 'on' : 'off'
     const was = await saved()
     if (place === 'off' && !was.calendar) return tell({ state: 'off' })
     const events = place === 'off' ? [] : eventsFor(doc)
     const key = createHash('sha256').update(JSON.stringify([place, events])).digest('hex')
-    if (was.key === key && Date.now() - checked < REPAIR_MS) return tell({ state: 'ok' })
+    if (was.key === key && Date.now() - checked < REPAIR_MS) return tell({ state: 'ok', place: was.place })
     if (failed?.key === key && Date.now() - failed.at < RETRY_MS) return
-    if (status.state !== 'ok' && status.state !== 'error') tell({ state: 'working' })
+    if (place === 'on' && status.state !== 'ok' && status.state !== 'error') tell({ state: 'working' })
     let result
     try {
       result = await run({ name, place, calendar: was.calendar ?? null, events })
@@ -116,8 +116,8 @@ export function createAppleSync({
     }
     failed = null
     checked = Date.now()
-    await writeWhole(file(), JSON.stringify({ calendar: result.calendar, key }) + '\n')
-    tell({ state: place === 'off' ? 'off' : 'ok' })
+    await writeWhole(file(), JSON.stringify({ calendar: result.calendar, place: result.place, key }) + '\n')
+    tell(place === 'off' ? { state: 'off' } : { state: 'ok', place: result.place })
   }
   function start() {
     timer = null

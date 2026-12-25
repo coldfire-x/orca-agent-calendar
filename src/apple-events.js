@@ -64,10 +64,8 @@ function sync(job) {
   const first = $.EKEventStore.alloc.init
   if (!askAccess(first)) return { error: 'denied' }
   const store = $.EKEventStore.alloc.init // one made before access was given stays empty
-  const wanted = (source) =>
-    job.place === 'icloud'
-      ? Number(source.sourceType) === CALDAV && /icloud/i.test(source.title.js)
-      : Number(source.sourceType) === LOCAL
+  const isCloud = (source) => Number(source.sourceType) === CALDAV && /icloud/i.test(source.title.js)
+  const isLocal = (source) => Number(source.sourceType) === LOCAL
   const error = Ref()
 
   let calendar = null
@@ -75,8 +73,8 @@ function sync(job) {
     const known = store.calendarWithIdentifier(job.calendar)
     if (!known.isNil()) calendar = known
   }
-  // It moved to another place, or was turned off: take our events away, and the calendar when nothing else is in it.
-  if (calendar && (job.place === 'off' || !wanted(calendar.source))) {
+  // Turned off: take our events away, and the calendar when nothing else is in it.
+  if (calendar && job.place === 'off') {
     const all = eventsIn(store, calendar)
     const ours = all.filter((event) => markOf(event) !== null)
     if (ours.length === all.length) {
@@ -87,16 +85,17 @@ function sync(job) {
       }
       must(store.commit(error), error, 'Could not save')
     }
-    calendar = null
   }
   if (job.place === 'off') return { calendar: null, count: 0 }
 
   if (!calendar) {
-    const source = list(store.sources).find(wanted)
-    if (!source) return { error: job.place === 'icloud' ? 'no-icloud' : 'no-local' }
+    // iCloud first: a Mac that uses it often has no place for local calendars.
+    const sources = list(store.sources)
+    const source = sources.find(isCloud) ?? sources.find(isLocal)
+    if (!source) return { error: 'no-place' }
     // Our own calendar, when only its identifier was lost. One of the same name that holds other events stays as it is.
     calendar = list(store.calendarsForEntityType($.EKEntityTypeEvent)).find((c) => {
-      if (c.title.js !== job.name || !wanted(c.source) || !c.allowsContentModifications) return false
+      if (c.title.js !== job.name || !(isCloud(c.source) || isLocal(c.source)) || !c.allowsContentModifications) return false
       return eventsIn(store, c).every((event) => markOf(event) !== null)
     })
     if (!calendar) {
@@ -151,7 +150,8 @@ function sync(job) {
   }
   for (const event of have.values()) remove(event)
   if (changed) must(store.commit(error), error, 'Could not save')
-  return { calendar: calendar.calendarIdentifier.js, count: job.events.length, changed }
+  const place = isCloud(calendar.source) ? 'iCloud' : 'this Mac'
+  return { calendar: calendar.calendarIdentifier.js, place, count: job.events.length, changed }
 }
 
 function run() {

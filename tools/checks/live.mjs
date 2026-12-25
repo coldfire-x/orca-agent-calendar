@@ -132,6 +132,25 @@ export default async function (tab) {
   assert.ok((await tab.count('.row', 'Third post')) > 0)
   assert.equal(await tab.count('[aria-label="Open the full calendar"]'), 1)
   await tab.shot('.shots/live-panel.png')
+  // The Apple Calendar switch is there on a Mac only.
+  const apple = '[role="switch"][aria-label="Show in Apple Calendar"]'
+  assert.equal(await tab.count(apple), process.platform === 'darwin' ? 1 : 0)
+  if (process.platform === 'darwin') {
+    await tab.run(`document.querySelector('${apple}').scrollIntoView()`)
+    await tab.shot('.shots/apple-off.png')
+    await tab.press(apple)
+    await tab.wait(2500)
+    assert.equal((await readCalendar()).settings.apple, 'on')
+    assert.equal(await tab.count('.apl', 'Up to date in “Agent Calendar” (iCloud)'), 1)
+    const box = await tab.at(apple)
+    assert.ok(box[1] > 0 && box[1] < 800, 'the switch stays in view after it is pressed')
+    await tab.shot('.shots/apple-on.png')
+    await tab.size(1000, 640)
+    await tab.load('calendar', 'live')
+    if (!(await tab.count(apple))) await tab.press('.gl button[aria-label="Show calendars"]')
+    assert.equal(await tab.run(`document.querySelector('${apple}').ariaChecked`), 'true')
+    await tab.shot('.shots/apple-full.png')
+  }
   assert.deepEqual(
     tab.worker.calls.filter(([m]) => m === 'log'),
     []

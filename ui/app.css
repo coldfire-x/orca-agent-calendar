@@ -1584,6 +1584,11 @@ button[aria-pressed='true'] > .av,
   padding: 4px 6px;
   border-radius: 7px;
 }
+#panel .apr {
+  margin-top: 18px;
+  padding-top: 10px;
+  border-top: 1px solid var(--on);
+}
 .apl {
   padding: 1px 6px 6px;
   font-size: 12px;

@@ -67,13 +67,13 @@ This rule prevents accidents; it is not a security wall. Agents say who they are
 
 ## Copy to Apple Calendar
 
-On a Mac, open the calendar list in the full calendar and set **Apple Calendar** to **iCloud** (your iPhone and iPad see it too) or **This Mac**. A Mac that uses iCloud calendars often has no place for local ones; then only iCloud works. macOS asks once whether Orca may use your calendars.
+On a Mac, turn on **Show in Apple Calendar** at the bottom of the sidebar panel, or in the calendar list of the full calendar. macOS asks once whether Orca may use your calendars. If your Mac uses iCloud calendars the copy goes there, so your iPhone and iPad see it too; otherwise it stays on this Mac. Other systems do not show the switch.
 
 The plan goes to its own calendar, named Agent Calendar, and is kept up to date while Orca runs. It is one-way: a change you make there is replaced, and your other calendars are never read or changed. Turning it off removes the copy. Public holidays and items without a date are not copied.
 
 ## Your data
 
-Everything is in one file on your computer: `~/.agent-calendar/calendar.json`. The plugin collects nothing and sends nothing over the network itself; if you choose iCloud above, macOS syncs that copy through your iCloud account. An agent that reads the calendar passes what it reads to its own AI provider, like any other text it works with. Uninstalling the plugin leaves the file, so delete the folder yourself if you no longer want it.
+Everything is in one file on your computer: `~/.agent-calendar/calendar.json`. The plugin collects nothing and sends nothing over the network itself; if you turn that copy on and use iCloud calendars, macOS syncs it through your iCloud account. An agent that reads the calendar passes what it reads to its own AI provider, like any other text it works with. Uninstalling the plugin leaves the file, so delete the folder yourself if you no longer want it.
 
 ## What the plugin may do
 

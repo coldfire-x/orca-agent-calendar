@@ -1647,8 +1647,15 @@ function render() {
   if (before) save()
   keep()
   const A = $('#app')
+  const top = $('#panel')?.scrollTop ?? 0
   A.textContent = ''
-  if (ui.mode === 'panel') return panel(A)
+  if (ui.mode === 'panel') {
+    panel(A)
+    // Stay where you were, unless another day was picked.
+    if (ui.shown === ui.at) $('#panel').scrollTop = top
+    ui.shown = ui.at
+    return
+  }
   if (ui.side) A.append(sidebar())
   const V = h('div', { id: 'view' })
   A.append(
@@ -2021,7 +2028,7 @@ function sidebar() {
           }
         })
       ),
-      apple.available && appleRow()
+      apple.available && !sample && appleRow()
     ),
     h(
       'div',
@@ -2040,50 +2047,56 @@ function sidebar() {
     )
   )
 }
-/* Apple Calendar: the worker does the copying and says how it went */
+/* Apple Calendar, on a Mac only: the worker does the copying and says how it went */
 let apple = { available: false }
-const APPLE = { off: 'Off', mac: 'This Mac', icloud: 'iCloud' }
 const APPLE_BAD = {
   denied: 'Orca may not use Calendar. Allow full access in System Settings, Privacy & Security, Calendars.',
-  'no-icloud': 'iCloud calendars are not turned on for this Mac.',
-  'no-local': 'This Mac has no place for local calendars. Try iCloud.'
+  'no-place': 'This Mac has no iCloud or local calendars. Turn on iCloud Calendar in System Settings.'
 }
-const appleRow = () =>
-  h(
+const appleRow = () => {
+  const on = S.settings.apple === 'on'
+  return h(
     'div',
-    {},
+    { class: 'apr' },
     h(
-      'label',
-      { class: 'chk', title: 'Copies everything to its own calendar. Nothing is read back.' },
-      h('span', { class: 'sp' }, 'Apple Calendar'),
-      h(
-        'select',
-        {
-          class: 'pick',
-          'aria-label': 'Apple Calendar',
-          onchange: (v) => {
-            snap()
-            S.settings.apple = v.target.value
-            v.target.blur()
-            render()
-          }
-        },
-        Object.entries(APPLE).map(([k, l]) => h('option', { value: k, selected: k === S.settings.apple }, l))
-      )
+      'div',
+      { class: 'chk' },
+      h('span', { class: 'sp' }, 'Show in Apple Calendar'),
+      h('button', {
+        class: 'swt',
+        style: '--c:var(--focus)',
+        role: 'switch',
+        'aria-label': 'Show in Apple Calendar',
+        'aria-checked': String(on),
+        onclick: () => {
+          snap()
+          S.settings.apple = on ? 'off' : 'on'
+          render()
+        }
+      })
     ),
-    apple.state === 'working' && h('div', { class: 'mut apl', role: 'status' }, 'Copying…'),
-    apple.state === 'error' &&
-      h(
-        'div',
-        { class: 'apl', role: 'status' },
-        APPLE_BAD[apple.reason] ?? 'Could not copy. ' + (apple.message ?? ''),
-        ' ',
-        h('button', { onclick: () => orca.plugin.request('apple.retry').catch(() => {}) }, 'Try again')
-      )
+    apple.state === 'error'
+      ? h(
+          'div',
+          { class: 'apl', role: 'status' },
+          APPLE_BAD[apple.reason] ?? 'Could not copy. ' + (apple.message ?? ''),
+          ' ',
+          h('button', { onclick: () => orca.plugin.request('apple.retry').catch(() => {}) }, 'Try again')
+        )
+      : h(
+          'div',
+          { class: 'mut apl', role: 'status' },
+          !on
+            ? 'Adds a separate calendar. Uses iCloud if this Mac does.'
+            : apple.state === 'ok'
+              ? `Up to date in “Agent Calendar”${apple.place ? ' (' + apple.place + ')' : ''}. Edit here, not there.`
+              : 'Copying…'
+        )
   )
+}
 function appleNews(next) {
   apple = next
-  if (ui.ready && ui.side && !dragging && !before && $('#pop').hidden) render()
+  if (ui.ready && (ui.side || ui.mode === 'panel') && !dragging && !before && $('#pop').hidden) render()
 }
 function drawMsg() {
   $('#busy')?.remove()
@@ -2200,6 +2213,7 @@ function panel(A) {
     )
   }
   P.append(hasWork() ? ag : welcome())
+  if (apple.available && !sample) P.append(appleRow())
   if (sample) P.prepend(sampleBar())
   A.append(P)
   drawMsg()
