@@ -1584,6 +1584,15 @@ button[aria-pressed='true'] > .av,
   padding: 4px 6px;
   border-radius: 7px;
 }
+.apl {
+  padding: 1px 6px 6px;
+  font-size: 12px;
+  line-height: 1.4;
+}
+.apl button {
+  color: var(--focus);
+  font-weight: 600;
+}
 .chk:hover {
   background: var(--hover);
 }

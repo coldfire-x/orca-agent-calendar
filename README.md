@@ -65,9 +65,15 @@ An agent may change the work it does itself, and items it added that are not you
 
 This rule prevents accidents; it is not a security wall. Agents say who they are, and an agent that can edit files on your computer could edit the calendar file too.
 
+## Copy to Apple Calendar
+
+On a Mac, open the calendar list in the full calendar and set **Apple Calendar** to **iCloud** (your iPhone and iPad see it too) or **This Mac**. A Mac that uses iCloud calendars often has no place for local ones; then only iCloud works. macOS asks once whether Orca may use your calendars.
+
+The plan goes to its own calendar, named Agent Calendar, and is kept up to date while Orca runs. It is one-way: a change you make there is replaced, and your other calendars are never read or changed. Turning it off removes the copy. Public holidays and items without a date are not copied.
+
 ## Your data
 
-Everything is in one file on your computer: `~/.agent-calendar/calendar.json`. The plugin sends nothing over the network and collects nothing. An agent that reads the calendar passes what it reads to its own AI provider, like any other text it works with. Uninstalling the plugin leaves the file, so delete the folder yourself if you no longer want it.
+Everything is in one file on your computer: `~/.agent-calendar/calendar.json`. The plugin collects nothing and sends nothing over the network itself; if you choose iCloud above, macOS syncs that copy through your iCloud account. An agent that reads the calendar passes what it reads to its own AI provider, like any other text it works with. Uninstalling the plugin leaves the file, so delete the folder yourself if you no longer want it.
 
 ## What the plugin may do
 
@@ -79,13 +85,14 @@ Orca asks you to approve these:
 | Read workspaces | Finds the Calendar workspace |
 | Change workspaces | Opens the calendar page in it |
 | Show notifications | Tells you when an agent asks for something; you can turn this off in the calendar |
+| Your calendars (macOS asks, only if you turn the copy on) | Writes the Agent Calendar copy |
 | MCP server `calendar` | Gives agents the five tools above |
 
 ## Known limits
 
 - Weeks start on Sunday.
 - Holidays: none, or China for 2027. Regions are in [`src/holidays.mjs`](src/holidays.mjs), and more are welcome.
-- It does not sync with Apple Calendar or Google Calendar.
+- Apple Calendar gets a copy, but changes made there do not come back. There is no Google Calendar sync.
 - The pages need the Orca desktop app; Orca in a web browser cannot show them.
 - Agents on another computer, over SSH or in WSL do not reach this calendar.
 

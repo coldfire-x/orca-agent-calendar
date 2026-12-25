@@ -64,7 +64,7 @@ export function rulesFor(region) {
 export const emptyDoc = () => ({
   version: 1,
   rev: 0,
-  settings: { holidays: 'none', notify: true },
+  settings: { holidays: 'none', notify: true, apple: 'off' },
   projects: { plan: { name: 'Planning', color: PALETTE[0] } },
   people: { you: { name: 'You', kind: 'you' } },
   items: {},

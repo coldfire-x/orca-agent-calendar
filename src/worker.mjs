@@ -6,6 +6,7 @@ import { access, mkdir, readFile, realpath } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { promisify } from 'node:util'
+import { createAppleSync } from './apple.mjs'
 import { applyPatch, localToday, toDay } from './core.mjs'
 import { calendarHome, changeCalendar, readCalendar, writeWhole } from './store.mjs'
 
@@ -106,6 +107,10 @@ export default async function activate(orca) {
     if (!doc || !orca.host.has('statusBar.update')) return
     orca.host.call('statusBar.update', { id: 'next', ...statusFor(doc, localToday()) }).catch(() => {})
   }
+  const apple = createAppleSync({
+    log: (message) => orca.log(message),
+    report: (status) => orca.panels.post('apple.status', status)
+  })
   const seen = (next) => {
     const changed = next.rev !== doc?.rev
     doc = next
@@ -117,6 +122,7 @@ export default async function activate(orca) {
     }
     asked = new Set(Object.keys(next.requests))
     showStatus()
+    apple.update(next)
   }
   const refresh = () => readCalendar().then(seen, (error) => orca.log(error.message))
 
@@ -129,6 +135,11 @@ export default async function activate(orca) {
     const { doc: next } = await changeCalendar((current) => applyPatch(current, patch))
     seen(next)
     return next
+  })
+  orca.panels.handle('apple.status', async () => apple.status())
+  orca.panels.handle('apple.retry', async () => {
+    apple.retry()
+    return null
   })
   orca.panels.handle('calendar.open', () => openPage(orca).then(() => null))
   orca.commands.register('open', async () => {
@@ -153,6 +164,7 @@ export default async function activate(orca) {
   stop = () => {
     clearTimeout(soon)
     clearInterval(poll)
+    apple.stop()
     watcher.close()
   }
   showStatus()

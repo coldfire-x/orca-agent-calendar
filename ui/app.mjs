@@ -2020,7 +2020,8 @@ function sidebar() {
             render()
           }
         })
-      )
+      ),
+      apple.available && appleRow()
     ),
     h(
       'div',
@@ -2038,6 +2039,51 @@ function sidebar() {
       })
     )
   )
+}
+/* Apple Calendar: the worker does the copying and says how it went */
+let apple = { available: false }
+const APPLE = { off: 'Off', mac: 'This Mac', icloud: 'iCloud' }
+const APPLE_BAD = {
+  denied: 'Orca may not use Calendar. Allow full access in System Settings, Privacy & Security, Calendars.',
+  'no-icloud': 'iCloud calendars are not turned on for this Mac.',
+  'no-local': 'This Mac has no place for local calendars. Try iCloud.'
+}
+const appleRow = () =>
+  h(
+    'div',
+    {},
+    h(
+      'label',
+      { class: 'chk', title: 'Copies everything to its own calendar. Nothing is read back.' },
+      h('span', { class: 'sp' }, 'Apple Calendar'),
+      h(
+        'select',
+        {
+          class: 'pick',
+          'aria-label': 'Apple Calendar',
+          onchange: (v) => {
+            snap()
+            S.settings.apple = v.target.value
+            v.target.blur()
+            render()
+          }
+        },
+        Object.entries(APPLE).map(([k, l]) => h('option', { value: k, selected: k === S.settings.apple }, l))
+      )
+    ),
+    apple.state === 'working' && h('div', { class: 'mut apl', role: 'status' }, 'Copying…'),
+    apple.state === 'error' &&
+      h(
+        'div',
+        { class: 'apl', role: 'status' },
+        APPLE_BAD[apple.reason] ?? 'Could not copy. ' + (apple.message ?? ''),
+        ' ',
+        h('button', { onclick: () => orca.plugin.request('apple.retry').catch(() => {}) }, 'Try again')
+      )
+  )
+function appleNews(next) {
+  apple = next
+  if (ui.ready && ui.side && !dragging && !before && $('#pop').hidden) render()
 }
 function drawMsg() {
   $('#busy')?.remove()
@@ -2063,7 +2109,11 @@ const rows = (list, pick) =>
         tabIndex: 0,
         class: 'row' + (e.done ? ' done' : '') + (e.ctx ? ' ctx' : ''),
         style: col(e),
-        onclick: (v) => (pick ? pick(e) : evPop(get(e.id), v.currentTarget)),
+        onclick: (v) => {
+          if (pick) return pick(e)
+          // The press that closed this item's popover must not open it again.
+          if (!v.detail || ui.shut !== e.id) evPop(get(e.id), v.currentTarget)
+        },
         onkeydown: (k) => {
           if (k.key === 'Enter' && k.target === r) r.click()
         }
@@ -2980,10 +3030,18 @@ async function load() {
 addEventListener(
   'pointerdown',
   (v) => {
-    if (!$('#pop').hidden && !v.target.closest('#pop')) closePop()
+    ui.shut = null
+    if ($('#pop').hidden || v.target.closest('#pop')) return
+    ui.shut = ui.sel
+    closePop()
   },
   true
 )
+/* A click elsewhere in Orca never reaches this page: it only takes the focus away. An item's popover
+   saves as you go, so it can close; a new item you are still writing stays. */
+addEventListener('blur', () => {
+  if (!$('#pop').hidden && !dragging && !$('#pop .fld')) closePop()
+})
 addEventListener('keydown', (k) => {
   if (k.key === 'Escape') return $('#pop').hidden && on() ? clearF() : closePop()
   if (/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) return
@@ -3021,6 +3079,11 @@ if (globalThis.orca?.plugin) {
     const next = await orca.plugin.request('calendar.get').catch(() => null)
     if (next && !sample) incoming(next)
   })
+  orca.plugin.on('apple.status', appleNews)
+  orca.plugin
+    .request('apple.status')
+    .then(appleNews)
+    .catch(() => {})
   clock()
   setInterval(clock, 15e3)
   load()

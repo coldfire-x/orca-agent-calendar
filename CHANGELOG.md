@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.0
+
+- Copy the plan to its own calendar in Apple Calendar, on this Mac or in iCloud. One-way, and off until you turn it on.
+- An item's popover closes when you click anywhere else in Orca, or click the same line again.
+
 ## 0.1.0
 
 First version.
