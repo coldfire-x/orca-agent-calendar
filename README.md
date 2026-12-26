@@ -119,6 +119,8 @@ orca plugin validate .
 orca plugin dev watch .       # load this folder into Orca
 ```
 
+GitHub runs the tests and the page checks on every push. `test/fixtures` holds calendars saved by released versions: add one when a release changes what is saved, and never edit an old one.
+
 - `src/core.mjs`: the rules, shared by the pages, the worker and the agents' tools
 - `src/store.mjs`: the calendar file and its lock
 - `src/worker.mjs`: runs in Orca

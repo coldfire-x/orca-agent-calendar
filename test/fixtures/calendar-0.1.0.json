@@ -1,0 +1,260 @@
+{
+ "version": 1,
+ "rev": 5,
+ "settings": {
+  "holidays": "none",
+  "notify": true
+ },
+ "projects": {
+  "plan": {
+   "name": "Planning",
+   "color": "#e3b70f"
+  },
+  "pmy4i7bg1o0uax": {
+   "name": "Atlas",
+   "color": "#30c465"
+  }
+ },
+ "people": {
+  "you": {
+   "name": "You",
+   "kind": "you"
+  },
+  "release-bot": {
+   "name": "release-bot",
+   "kind": "bot"
+  },
+  "build-bot": {
+   "name": "build-bot",
+   "kind": "bot"
+  },
+  "growth-bot": {
+   "name": "growth-bot",
+   "kind": "bot"
+  }
+ },
+ "items": {
+  "rmy4i7bg12nikt": {
+   "id": "rmy4i7bg12nikt",
+   "kind": "release",
+   "title": "Atlas 2.1",
+   "project": "pmy4i7bg1o0uax",
+   "start": "2027-01-07",
+   "end": "2027-01-12",
+   "time": null,
+   "minutes": 60,
+   "who": null,
+   "by": "release-bot",
+   "note": "New map",
+   "done": false,
+   "highlight": true,
+   "release": "rmy4i7bg12nikt",
+   "role": null,
+   "state": "planned",
+   "reviewDays": 3,
+   "due": "2027-01-20"
+  },
+  "emy4i7bg2gtoni": {
+   "id": "emy4i7bg2gtoni",
+   "kind": "event",
+   "title": "Build Atlas 2.1",
+   "project": "pmy4i7bg1o0uax",
+   "start": "2027-01-04",
+   "end": "2027-01-06",
+   "time": null,
+   "minutes": 60,
+   "who": "build-bot",
+   "by": "release-bot",
+   "note": "",
+   "done": false,
+   "highlight": false,
+   "release": "rmy4i7bg12nikt",
+   "role": "build",
+   "state": null,
+   "reviewDays": 0,
+   "due": null
+  },
+  "emy4i7bg2wngdt": {
+   "id": "emy4i7bg2wngdt",
+   "kind": "event",
+   "title": "Submit Atlas 2.1",
+   "project": "pmy4i7bg1o0uax",
+   "start": "2027-01-07",
+   "end": "2027-01-07",
+   "time": null,
+   "minutes": 60,
+   "who": "you",
+   "by": "release-bot",
+   "note": "",
+   "done": false,
+   "highlight": false,
+   "release": "rmy4i7bg12nikt",
+   "role": "submit",
+   "state": null,
+   "reviewDays": 0,
+   "due": null
+  },
+  "emy4i7bg2xuhbd": {
+   "id": "emy4i7bg2xuhbd",
+   "kind": "event",
+   "title": "Publish Atlas 2.1",
+   "project": "pmy4i7bg1o0uax",
+   "start": "2027-01-12",
+   "end": "2027-01-12",
+   "time": null,
+   "minutes": 60,
+   "who": "you",
+   "by": "release-bot",
+   "note": "",
+   "done": false,
+   "highlight": false,
+   "release": "rmy4i7bg12nikt",
+   "role": "publish",
+   "state": null,
+   "reviewDays": 0,
+   "due": null
+  },
+  "emy4i7bgbxljym": {
+   "id": "emy4i7bgbxljym",
+   "kind": "event",
+   "title": "Launch post",
+   "project": "pmy4i7bg1o0uax",
+   "start": "2027-01-12",
+   "end": "2027-01-12",
+   "time": "15:30",
+   "minutes": 45,
+   "who": "growth-bot",
+   "by": "growth-bot",
+   "note": "",
+   "done": false,
+   "highlight": false,
+   "release": null,
+   "role": null,
+   "state": null,
+   "reviewDays": 0,
+   "due": null
+  },
+  "emy4i7bgb1tiqz": {
+   "id": "emy4i7bgb1tiqz",
+   "kind": "period",
+   "title": "No releases",
+   "project": "plan",
+   "start": "2027-02-01",
+   "end": "2027-02-14",
+   "time": null,
+   "minutes": 60,
+   "who": null,
+   "by": "growth-bot",
+   "note": "",
+   "done": false,
+   "highlight": true,
+   "release": null,
+   "role": null,
+   "state": null,
+   "reviewDays": 0,
+   "due": null
+  }
+ },
+ "requests": {
+  "qmy4i7bgfdqw9s": {
+   "id": "qmy4i7bgfdqw9s",
+   "by": "release-bot",
+   "title": "A day earlier?",
+   "why": "More time",
+   "moves": [
+    {
+     "id": "rmy4i7bg12nikt",
+     "start": "2027-01-06",
+     "end": "2027-01-11"
+    },
+    {
+     "id": "emy4i7bg2gtoni",
+     "start": "2027-01-03",
+     "end": "2027-01-05"
+    },
+    {
+     "id": "emy4i7bg2wngdt",
+     "start": "2027-01-06",
+     "end": "2027-01-06"
+    },
+    {
+     "id": "emy4i7bg2xuhbd",
+     "start": "2027-01-11",
+     "end": "2027-01-11"
+    }
+   ],
+   "status": "declined",
+   "at": "2026-12-26T14:17:28.767Z",
+   "answeredAt": "2026-12-26T14:17:28.781Z"
+  },
+  "qmy4i7bgm7a6jq": {
+   "id": "qmy4i7bgm7a6jq",
+   "by": "release-bot",
+   "title": "A day later?",
+   "why": "More time",
+   "moves": [
+    {
+     "id": "rmy4i7bg12nikt",
+     "start": "2027-01-08",
+     "end": "2027-01-13"
+    },
+    {
+     "id": "emy4i7bg2gtoni",
+     "start": "2027-01-05",
+     "end": "2027-01-07"
+    },
+    {
+     "id": "emy4i7bg2wngdt",
+     "start": "2027-01-08",
+     "end": "2027-01-08"
+    },
+    {
+     "id": "emy4i7bg2xuhbd",
+     "start": "2027-01-13",
+     "end": "2027-01-13"
+    }
+   ],
+   "status": "open",
+   "at": "2026-12-26T14:17:28.774Z"
+  }
+ },
+ "undated": {
+  "umy4i7bgbpvanz": {
+   "id": "umy4i7bgbpvanz",
+   "project": "plan",
+   "who": "you",
+   "by": "growth-bot",
+   "kind": "event",
+   "title": "Choose a name",
+   "note": "",
+   "reviewDays": 0
+  }
+ },
+ "log": [
+  {
+   "by": "you",
+   "text": "declined: A day earlier?",
+   "at": "2026-12-26T14:17:28.781Z"
+  },
+  {
+   "by": "release-bot",
+   "text": "asked: A day later?",
+   "at": "2026-12-26T14:17:28.774Z"
+  },
+  {
+   "by": "release-bot",
+   "text": "asked: A day earlier?",
+   "at": "2026-12-26T14:17:28.767Z"
+  },
+  {
+   "by": "growth-bot",
+   "text": "added Launch post and 2 more items",
+   "at": "2026-12-26T14:17:28.763Z"
+  },
+  {
+   "by": "release-bot",
+   "text": "added the release Atlas 2.1",
+   "at": "2026-12-26T14:17:28.754Z"
+  }
+ ]
+}

@@ -10,6 +10,7 @@ import {
   diff,
   emptyDoc,
   fromView,
+  LIMITS,
   isDate,
   personId,
   planMove,
@@ -212,4 +213,27 @@ test('deleting an item closes the open request about it', () => {
   changeItems(doc, [{ id: item.id, start: '2027-01-06' }], { by: 'bot', why: 'Later' }, cn)
   applyPatch(doc, { items: { [item.id]: null } })
   assert.deepEqual(doc.requests, {})
+})
+
+test('ticking submit and publish moves the release along, and back', () => {
+  const doc = emptyDoc()
+  const made = release(doc)
+  const tick = (step, done) =>
+    changeItems(doc, [{ id: step.id, done }], { by: step.who }, cn) && doc.items[made.release.id]
+  made.steps.forEach((step) => (step.who = 'release-bot'))
+  assert.equal(tick(made.steps[1], true).state, 'in review')
+  assert.deepEqual([tick(made.steps[2], true).state, doc.items[made.release.id].done], ['live', true])
+  assert.deepEqual([tick(made.steps[2], false).state, doc.items[made.release.id].done], ['in review', false])
+})
+
+test('the file stays small: old answers and log lines go, and a full calendar says so', () => {
+  const doc = emptyDoc()
+  for (let i = 0; i < LIMITS.answered + 5; i++)
+    doc.requests[`q${i}`] = { id: `q${i}`, status: 'accepted', moves: [], at: new Date(i * 1000).toISOString() }
+  applyPatch(doc, { log: Array.from({ length: LIMITS.log + 5 }, (_, i) => `line ${i}`) })
+  assert.equal(Object.keys(doc.requests).length, LIMITS.answered)
+  assert.equal(doc.requests.q0, undefined)
+  assert.equal(doc.log.length, LIMITS.log)
+  for (let i = 0; i < LIMITS.items; i++) doc.items[i] = {}
+  assert.throws(() => addItems(doc, [{ title: 'One more', start: '2027-01-05' }], 'bot'), /full/)
 })

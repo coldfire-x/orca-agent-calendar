@@ -1,17 +1,51 @@
 name: test
-on: [push, pull_request]
+on:
+  push:
+    branches: ['**']
+    tags: ['v*']
+  pull_request:
 permissions:
   contents: read
+concurrency:
+  group: test-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref_type != 'tag' && github.ref != 'refs/heads/main' }}
+env:
+  # For a tag, the tests also check that it matches the version in the manifest.
+  RELEASE_TAG: ${{ github.ref_type == 'tag' && github.ref_name || '' }}
 jobs:
-  test:
+  # The rules, the file, the worker and the agents' tools.
+  unit:
     strategy:
+      fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-latest, windows-latest]
+        include:
+          - { os: ubuntu-latest, node: 20 } # the oldest the README promises
+          - { os: ubuntu-latest, node: 24 }
+          - { os: windows-latest, node: 22 }
+          - { os: macos-15-intel, node: 22 } # GitHub often has no free Apple silicon machine
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-node@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
-          node-version: 22
+          node-version: ${{ matrix.node }}
       - run: node --test test/*.test.mjs
         shell: bash
+
+  # The pages in a real browser, with the real worker.
+  pages:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - run: node tools/page.mjs
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: pages
+          path: .shots
+          include-hidden-files: true

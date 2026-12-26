@@ -7,13 +7,18 @@ import { after, before, test } from 'node:test'
 import { changeCalendar, readCalendar } from '../src/store.mjs'
 
 let home
+const running = new Set()
 before(async () => {
   home = await mkdtemp(join(tmpdir(), 'agent-calendar-'))
   process.env.AGENT_CALENDAR_HOME = home
   const server = new URL('../src/mcp.mjs', import.meta.url).href
   await writeFile(join(home, 'server.mjs'), `import { serve } from ${JSON.stringify(server)}\nserve()\n`)
 })
-after(() => rm(home, { recursive: true, force: true }))
+after(async () => {
+  // A failed check leaves its server open, which would keep the whole run waiting.
+  for (const child of running) child.kill()
+  await rm(home, { recursive: true, force: true, maxRetries: 5 })
+})
 
 /** Starts the server with exactly the command in the manifest. */
 async function connect(client = 'claude-code') {
@@ -23,6 +28,8 @@ async function connect(client = 'claude-code') {
     env: { ...process.env, AGENT_CALENDAR_HOME: home, ORCA_AGENT_SESSION_ID: 'chat-1' },
     stdio: ['pipe', 'pipe', 'inherit']
   })
+  running.add(child)
+  child.on('exit', () => running.delete(child))
   const waiting = new Map()
   let buffer = ''
   let id = 0
@@ -109,6 +116,23 @@ test('names, filters and errors are clear', async () => {
     /2027-01-31/
   )
   assert.match((await agent.call('calendar_delete', { ids: ['none'] })).error, /No item/)
+  agent.close()
+})
+
+test('an agent deletes its own work only', async () => {
+  const agent = await connect()
+  const { added } = await agent.call('calendar_add', {
+    as: 'tidy-bot',
+    items: [
+      { title: 'Mine', start: '2027-01-05' },
+      { title: 'Yours', start: '2027-01-05', who: 'you' }
+    ]
+  })
+  const [mine, yours] = added.map((i) => i.id)
+  assert.match((await agent.call('calendar_delete', { as: 'tidy-bot', ids: [mine, yours] })).error, /not yours/)
+  assert.ok((await readCalendar()).items[mine], 'nothing goes when one of them may not')
+  assert.deepEqual(await agent.call('calendar_delete', { as: 'tidy-bot', ids: [mine] }), { deleted: ['Mine'] })
+  assert.equal((await readCalendar()).items[mine], undefined)
   agent.close()
 })
 

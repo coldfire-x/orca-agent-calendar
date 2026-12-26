@@ -103,6 +103,11 @@ export default async function (tab) {
   assert.match(told[0], /^agent send --id orca_session_id:stand-in --text \[Agent Calendar\] For release-bot\. The human accepted "Can we submit earlier\?"/)
   await tab.key('z')
   assert.match((await tab.orcaCalls(2))[1], /took back the answer/)
+  await tab.press('#inb')
+  await tab.press('#pop button', 'Decline')
+  assert.match((await tab.orcaCalls(3))[2], /declined "Can we submit earlier\?"\. The dates stay/)
+  assert.equal((await readCalendar()).requests[request.id].status, 'declined')
+  assert.equal((await readCalendar()).items[release.id].start, release.start)
 
   // An agent's change that lands while a popover is open waits, and nothing typed is lost.
   await tab.press('.seg button', 'Plan')
