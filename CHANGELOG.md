@@ -3,6 +3,7 @@
 ## 0.3.0
 
 - When you accept or decline a request, the agent that asked gets a message with your answer and can go on.
+- On Windows, a change is saved even when an agent reads the calendar at the same moment.
 
 ## 0.2.1
 

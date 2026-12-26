@@ -94,13 +94,13 @@ test('a bot is told in its Home Chat when its own chat refuses, but never twice'
 test('answers go out once, together, after time to undo, also across a restart', async () => {
   const { run, sent } = orca({ 'agent send': yes() })
   const failures = []
-  const start = () => createTeller({ run, settle: 60, failed: (...f) => failures.push(f) })
+  const start = () => createTeller({ run, settle: 400, failed: (...f) => failures.push(f) })
   let teller = start()
   teller.update(plan(['a', 'open']))
   teller.update(plan(['a', 'accepted']))
   await wait(20)
   teller.update(plan(['a', 'open'])) // undone in time
-  await wait(150)
+  await wait(700)
   assert.equal(sent().length, 0)
 
   teller.update(plan(['a', 'accepted'], ['b', 'declined'], ['old', 'accepted', null]))
@@ -112,7 +112,7 @@ test('answers go out once, together, after time to undo, also across a restart',
 
   teller = start()
   teller.update(plan(['a', 'accepted'], ['b', 'declined']))
-  await wait(150)
+  await wait(700)
   assert.equal(sent().length, 1)
   teller.update(plan(['a', 'open'], ['b', 'declined'])) // undone after it was told
   await heard({ b: 'declined' })

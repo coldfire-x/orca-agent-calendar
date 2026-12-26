@@ -4,6 +4,7 @@ import { mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { after, before, test } from 'node:test'
+import { setTimeout as delay } from 'node:timers/promises'
 import { changeCalendar, readCalendar } from '../src/store.mjs'
 
 let home
@@ -151,6 +152,25 @@ test('many processes writing at once lose nothing', async () => {
   )
   agents.forEach((agent) => agent.close())
   assert.equal(Object.keys((await readCalendar()).items).length, start + 24)
+  assert.deepEqual((await readdir(home)).sort(), ['calendar.json', 'server.mjs'])
+})
+
+test('a save works while others keep reading', async () => {
+  const path = join(home, 'calendar.json')
+  let reading = true
+  const readers = Array.from({ length: 4 }, async () => {
+    while (reading) {
+      JSON.parse(await readFile(path, 'utf8'))
+      await delay(20 + Math.random() * 40) // some 100 reads a second, far more than agents do
+    }
+  })
+  try {
+    for (let i = 0; i < 100; i++) await changeCalendar((doc) => (doc.projects.busy = { name: `Busy ${i}`, color: '#000' }))
+  } finally {
+    reading = false
+  }
+  await Promise.all(readers)
+  assert.equal((await readCalendar()).projects.busy.name, 'Busy 99')
   assert.deepEqual((await readdir(home)).sort(), ['calendar.json', 'server.mjs'])
 })
 

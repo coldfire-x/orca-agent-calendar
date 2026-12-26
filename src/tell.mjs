@@ -107,13 +107,13 @@ export function createTeller({ failed = () => {}, log = () => {}, run = runOrca,
     for (const request of news()) (groups[JSON.stringify([request.by, request.reply])] ??= []).push(request)
     for (const requests of Object.values(groups)) {
       const reason = await deliver(requests[0].reply, messageFor(doc, requests), run)
+      if (reason) failed(doc.people[requests[0].by]?.name ?? requests[0].by, reason)
       for (const { id, status } of requests) {
         if (status === 'open') delete told[id]
         else told[id] = status
       }
       for (const id of Object.keys(told)) if (!doc.requests[id]) delete told[id]
       await writeWhole(file(), JSON.stringify(told) + '\n')
-      if (reason) failed(doc.people[requests[0].by]?.name ?? requests[0].by, reason)
     }
   }
   async function look() {

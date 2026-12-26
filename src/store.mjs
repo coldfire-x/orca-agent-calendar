@@ -8,6 +8,7 @@ import { CalendarError, emptyDoc } from './core.mjs'
 
 const LOCK_WAIT_MS = 5000
 const LOCK_STALE_MS = 10_000
+const REPLACE_WAIT_MS = 3000
 
 export const calendarHome = () => process.env.AGENT_CALENDAR_HOME || join(homedir(), '.agent-calendar')
 const file = () => join(calendarHome(), 'calendar.json')
@@ -63,6 +64,22 @@ async function lock() {
   }
 }
 
+/** Windows refuses to replace a file while someone reads it, so it is tried again for a moment. */
+async function replace(next, path) {
+  const until = Date.now() + REPLACE_WAIT_MS
+  for (;;) {
+    try {
+      return await rename(next, path)
+    } catch (error) {
+      if (!['EPERM', 'EACCES', 'EBUSY'].includes(error.code) || Date.now() > until) {
+        await rm(next, { force: true })
+        throw error
+      }
+    }
+    await delay(5 + Math.random() * 20)
+  }
+}
+
 export async function writeWhole(path, text) {
   const next = `${path}.${process.pid}.${Math.random().toString(36).slice(2)}.tmp`
   const handle = await open(next, 'w', 0o600)
@@ -72,7 +89,7 @@ export async function writeWhole(path, text) {
   } finally {
     await handle.close()
   }
-  await rename(next, path)
+  await replace(next, path)
 }
 
 /** Runs `change(doc)` on the newest calendar and saves it; nothing is saved when it throws. */

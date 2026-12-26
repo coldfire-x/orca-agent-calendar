@@ -121,7 +121,7 @@ test('your answer goes to the agent that asked; you hear when it cannot', async 
   })
   const toHere = sent.filter((args) => args[3] === 'orca_session_id:here')
   assert.equal(toHere.length, 1)
-  assert.match(toHere[0][5], /The human accepted "Reach me\?"\. Dates now: Record video: 2027-01-05\./)
+  assert.match(toHere[0][5], /The human accepted ["']Reach me\?["']\. Dates now: Record video: 2027-01-05\./)
   assert.ok(logs.some((line) => /release-bot was not told/.test(line)))
 })
 

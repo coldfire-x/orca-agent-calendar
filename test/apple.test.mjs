@@ -43,37 +43,40 @@ test('copies on a change only, reports trouble, and takes the copy away when tur
     run: async (job) => (jobs.push(job), answer),
     report: (s) => states.push(s.state)
   })
-  const push = async (doc) => (sync.update(doc), await wait(60))
+  const until = async (state, count) => {
+    for (let i = 0; i < 200 && !(sync.status().state === state && jobs.length === count); i++) await wait(20)
+    assert.deepEqual([sync.status().state, jobs.length], [state, count])
+  }
+  /** Gives it the plan, waits for the outcome, then gives it the same plan again: nothing more may happen. */
+  const push = async (doc, state, count) => {
+    sync.update(doc)
+    await until(state, count)
+    sync.update(doc)
+    await wait(60)
+    await until(state, count)
+  }
 
-  await push(plan('off'))
-  assert.equal(jobs.length, 0, 'off by default: Apple Calendar is never touched')
+  await push(plan('off'), 'off', 0) // off by default: Apple Calendar is never touched
 
   const doc = plan('on')
-  await push(doc)
-  await push(doc)
-  assert.equal(jobs.length, 1, 'the same plan is copied once')
+  await push(doc, 'ok', 1) // the same plan is copied once
   assert.deepEqual([jobs[0].place, jobs[0].calendar, jobs[0].events.length], ['on', null, 4])
   assert.equal(JSON.parse(await readFile(join(home, 'apple.json'), 'utf8')).calendar, 'cal-1')
 
   Object.values(doc.items)[0].title = 'Atlas 2.2'
   answer = { error: 'denied' }
-  await push(doc)
-  await push(doc)
-  assert.equal(jobs.length, 2, 'a failed copy is not tried again at once')
+  await push(doc, 'error', 2) // a failed copy is not tried again at once
   assert.equal(jobs[1].calendar, 'cal-1')
-  assert.deepEqual([sync.status().state, sync.status().reason], ['error', 'denied'])
+  assert.equal(sync.status().reason, 'denied')
 
   answer = { calendar: 'cal-1', count: 4 }
   sync.retry()
-  await wait(60)
-  assert.equal(jobs.length, 3)
-  assert.equal(sync.status().state, 'ok')
+  await until('ok', 3)
 
   answer = { calendar: null, count: 0 }
   doc.settings.apple = 'off'
-  await push(doc)
-  await push(doc)
-  assert.deepEqual([jobs.length, jobs[3].place, jobs[3].events.length], [4, 'off', 0])
+  await push(doc, 'off', 4)
+  assert.deepEqual([jobs[3].place, jobs[3].events.length], ['off', 0])
   assert.deepEqual(states, ['working', 'ok', 'error', 'ok', 'off'])
   sync.stop()
 })
