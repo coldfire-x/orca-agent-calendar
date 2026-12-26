@@ -20,7 +20,7 @@ async function connect(client = 'claude-code') {
   const manifest = JSON.parse(await readFile(new URL('../orca-plugin.json', import.meta.url), 'utf8'))
   const { command, args } = manifest.contributes.mcpServers[0]
   const child = spawn(command, args, {
-    env: { ...process.env, AGENT_CALENDAR_HOME: home },
+    env: { ...process.env, AGENT_CALENDAR_HOME: home, ORCA_AGENT_SESSION_ID: 'chat-1' },
     stdio: ['pipe', 'pipe', 'inherit']
   })
   const waiting = new Map()
@@ -71,6 +71,9 @@ test('a bot adds a release, asks to move it, and reads the answer', async () => 
     why: 'More time'
   })
   assert.equal(asked.asked, true)
+  assert.match(asked.message, /you will get a message/)
+  assert.equal(asked.request.reply, undefined)
+  assert.deepEqual((await readCalendar()).requests[asked.request.id].reply, { chat: 'chat-1' })
   assert.equal((await readCalendar()).items[made.release.id].start, '2027-01-07')
 
   await changeCalendar((doc) => {

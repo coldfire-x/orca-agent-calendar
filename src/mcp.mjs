@@ -17,6 +17,7 @@ import {
   weekday
 } from './core.mjs'
 import { changeCalendar, readCalendar } from './store.mjs'
+import { addressFrom } from './tell.mjs'
 
 const VERSIONS = ['2025-11-25', '2025-06-18', '2025-03-26', '2024-11-05']
 const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
@@ -44,7 +45,7 @@ const object = (properties, required = []) => ({
 })
 const listOf = (items, extra = {}) => ({ type: 'array', items, minItems: 1, maxItems: 50, ...extra })
 
-export const INSTRUCTIONS = `A calendar shared by a human and all their agents and bots. Read it before you plan or promise a date, and add your own plan so the others can see it. In item data, who "you" means the human. You can change what you do yourself. Moving the human's tasks, another agent's work or a release asks the human first; read the calendar later to see the answer. Avoid days inside a period such as "No releases".`
+export const INSTRUCTIONS = `A calendar shared by a human and all their agents and bots. Read it before you plan or promise a date, and add your own plan so the others can see it. In item data, who "you" means the human. You can change what you do yourself. Moving the human's tasks, another agent's work or a release asks the human first; the answer comes to you as a message when Orca can reach you, and calendar_read always shows it. Avoid days inside a period such as "No releases".`
 
 export const TOOLS = [
   {
@@ -310,10 +311,15 @@ export async function callTool(name, args, client) {
       )
       if (result.request) {
         addLog(doc, me, `asked: ${result.request.title}`)
+        const request = structuredClone(result.request)
+        const reply = addressFrom()
+        if (reply) result.request.reply = reply
         return {
           asked: true,
-          message: 'Nothing has moved yet. The human was asked; read the calendar later for the answer.',
-          request: result.request
+          message: reply
+            ? 'Nothing has moved yet. The human was asked, and you will get a message with the answer. Do not wait or keep checking.'
+            : 'Nothing has moved yet. The human was asked; read the calendar later for the answer.',
+          request
         }
       }
       addLog(
@@ -346,7 +352,7 @@ export async function answer(message, session) {
     return ok({
       protocolVersion: VERSIONS.includes(params.protocolVersion) ? params.protocolVersion : VERSIONS[0],
       capabilities: { tools: {} },
-      serverInfo: { name: 'agent-calendar', title: 'Agent Calendar', version: '0.2.1' },
+      serverInfo: { name: 'agent-calendar', title: 'Agent Calendar', version: '0.3.0' },
       instructions: INSTRUCTIONS
     })
   }

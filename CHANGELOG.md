@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.0
+
+- When you accept or decline a request, the agent that asked gets a message with your answer and can go on.
+
 ## 0.2.1
 
 - Apple Calendar is now one switch, in the sidebar panel too. It uses iCloud when your Mac does. Shown on macOS only.

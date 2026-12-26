@@ -421,7 +421,11 @@ function accept(p, ok) {
   log('you', (ok ? 'accepted: ' : 'declined: ') + p.title)
   closePop()
   render()
-  say(ok ? `Accepted. ${nm(p.by)} can see the new dates.` : 'Declined. The dates stay as they were.', 1)
+  say(
+    (ok ? 'Accepted. ' : 'Declined. The dates stay as they were. ') +
+      `${nm(p.by)} ${p.reply ? 'gets a message' : 'will see it in the calendar'}.`,
+    1
+  )
 }
 const del = (e) => {
   snap()

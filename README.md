@@ -10,7 +10,7 @@ One calendar for you, your agents and your bots, inside [Orca](https://github.co
 - **Plan releases.** Give a release a submit day and the number of working days its review takes. The calendar works out the answer date and warns you when the plan is late. Move the release and its open steps move with it.
 - **Highlight days.** Mark a launch, or a period such as "No releases", so nobody misses it.
 - **Filter** by person, bot, agent or project.
-- **Stay in charge.** When an agent wants to move your task or a release, nothing moves. You get a request with the old and new dates, and you accept or decline.
+- **Stay in charge.** When an agent wants to move your task or a release, nothing moves. You get a request with the old and new dates, you accept or decline, and the agent gets a message with your answer.
 
 ![A bot asks to submit a release a day earlier](images/request.png)
 
@@ -65,6 +65,17 @@ An agent may change the work it does itself, and items it added that are not you
 
 This rule prevents accidents; it is not a security wall. Agents say who they are, and an agent that can edit files on your computer could edit the calendar file too.
 
+### What happens when you answer
+
+A few seconds after you accept or decline, the agent that asked gets a message in the chat or terminal it asked from, and goes on with its work. The pause leaves you time to undo; if you undo later, it is told that too. Several answers in a row arrive as one message.
+
+- A **bot** whose chat cannot take the message gets it in its Home Chat.
+- An **agent that has quit** cannot be told. You get a notification, and it sees the answer when it next reads the calendar.
+- **Codex** does not tell its tools which terminal it runs in, so a Codex agent sees the answer when it next reads the calendar. The same goes for agents outside Orca.
+- Only your answers send a message. Other changes you make are there when an agent reads the calendar.
+
+Each message starts a turn for that agent, like one you type yourself.
+
 ## Copy to Apple Calendar
 
 On a Mac, turn on **Show in Apple Calendar** at the bottom of the sidebar panel, or in the calendar list of the full calendar. macOS asks once whether Orca may use your calendars. If your Mac uses iCloud calendars the copy goes there, so your iPhone and iPad see it too; otherwise it stays on this Mac. Other systems do not show the switch.
@@ -81,10 +92,10 @@ Orca asks you to approve these:
 
 | Access | Why |
 | --- | --- |
-| Runs its own code | Keeps the calendar file, and tells the page when an agent changed it |
+| Runs its own code | Keeps the calendar file, tells the page when an agent changed it, and sends an agent your answer with the `orca` command |
 | Read workspaces | Finds the Calendar workspace |
 | Change workspaces | Opens the calendar page in it |
-| Show notifications | Tells you when an agent asks for something; you can turn this off in the calendar |
+| Show notifications | Tells you when an agent asks for something, or could not be told your answer; you can turn this off in the calendar |
 | Your calendars (macOS asks, only if you turn the copy on) | Writes the Agent Calendar copy |
 | MCP server `calendar` | Gives agents the five tools above |
 
@@ -111,6 +122,7 @@ orca plugin dev watch .       # load this folder into Orca
 - `src/core.mjs`: the rules, shared by the pages, the worker and the agents' tools
 - `src/store.mjs`: the calendar file and its lock
 - `src/worker.mjs`: runs in Orca
+- `src/tell.mjs`: the message an agent gets when you answer
 - `src/mcp.mjs`: the agents' tools
 - `ui/`: the two pages
 

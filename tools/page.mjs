@@ -30,6 +30,15 @@ await writeFile(
   { mode: 0o755 }
 )
 
+// Messages to agents go to this stand-in, which writes them down instead of sending them.
+process.env.AGENT_CALENDAR_ORCA = join(home, 'orca')
+process.env.ORCA_AGENT_SESSION_ID = 'stand-in'
+await writeFile(
+  process.env.AGENT_CALENDAR_ORCA,
+  `#!/bin/sh\necho "$*" >> '${join(home, 'orca-calls')}'\necho '{"ok":true,"result":{}}'\n`,
+  { mode: 0o755 }
+)
+
 /** The worker as Orca runs it, with the host calls it makes recorded. */
 async function startWorker() {
   const handlers = {}
@@ -153,6 +162,15 @@ async function openTab(name) {
   const tab = {
     run,
     errors,
+    /** The messages sent to agents, once there are `count` of them. */
+    async orcaCalls(count) {
+      for (let i = 0; ; i++) {
+        const text = await readFile(join(home, 'orca-calls'), 'utf8').catch(() => '')
+        const calls = text.split('\n').filter(Boolean)
+        if (calls.length >= count || i === 100) return calls
+        await wait(150)
+      }
+    },
     at,
     wait,
     worker,

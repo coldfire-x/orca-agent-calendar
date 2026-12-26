@@ -1,16 +1,15 @@
 // Runs inside Orca: gives the pages the calendar, watches the file for agents' changes, keeps the
-// status bar current, and tells you when an agent asks for something.
-import { execFile } from 'node:child_process'
+// status bar current, tells you when an agent asks for something, and tells the agent your answer.
 import { watch } from 'node:fs'
-import { access, mkdir, readFile, realpath } from 'node:fs/promises'
+import { mkdir, readFile, realpath } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { promisify } from 'node:util'
 import { createAppleSync } from './apple.mjs'
 import { applyPatch, localToday, toDay } from './core.mjs'
+import { runOrca } from './orca.mjs'
 import { calendarHome, changeCalendar, readCalendar, writeWhole } from './store.mjs'
+import { createTeller } from './tell.mjs'
 
-const run = promisify(execFile)
 const root = dirname(dirname(fileURLToPath(import.meta.url)))
 let stop = () => {}
 
@@ -64,21 +63,6 @@ const pluginKey = () =>
     .reverse()
     .find((part) => part.endsWith('.agent-calendar')) ?? 'local.agent-calendar'
 
-async function orcaCommand() {
-  const name = process.platform === 'win32' ? 'orca.cmd' : 'orca'
-  const bundled = process.resourcesPath && join(process.resourcesPath, 'bin', name)
-  if (
-    bundled &&
-    (await access(bundled).then(
-      () => true,
-      () => false
-    ))
-  )
-    return bundled
-  // On Linux plain `orca` is usually the screen reader.
-  return process.platform === 'linux' ? 'orca-ide' : name
-}
-
 async function openPage(orca) {
   await prepareHome()
   const folder = await realpath(dirname(pageFile()))
@@ -91,11 +75,8 @@ async function openPage(orca) {
     return
   }
   // The first time, Orca's own command adds the folder and opens the page.
-  // Windows runs orca.cmd through a shell, which needs quotes around paths with spaces.
-  const shell = process.platform === 'win32'
-  const quote = (text) => (shell ? `"${text}"` : text)
-  const args = ['plugin', 'open', pluginKey(), '--editor', join(folder, 'Calendar.agentcal')]
-  await run(quote(await orcaCommand()), args.map(quote), { timeout: 20_000, shell })
+  const { error } = await runOrca(['plugin', 'open', pluginKey(), '--editor', join(folder, 'Calendar.agentcal')])
+  if (error) throw error
 }
 
 export default async function activate(orca) {
@@ -111,6 +92,19 @@ export default async function activate(orca) {
     log: (message) => orca.log(message),
     report: (status) => orca.panels.post('apple.status', status)
   })
+  const teller = createTeller({
+    log: (message) => orca.log(message),
+    failed: (name, reason) => {
+      orca.log(`${name} was not told: ${reason}`)
+      if (!doc?.settings.notify) return
+      orca.host
+        .call('notifications.show', {
+          title: `${name} could not be told your answer`,
+          body: 'It will see the answer when it next reads the calendar.'
+        })
+        .catch(() => {})
+    }
+  })
   const seen = (next) => {
     const changed = next.rev !== doc?.rev
     doc = next
@@ -123,6 +117,7 @@ export default async function activate(orca) {
     asked = new Set(Object.keys(next.requests))
     showStatus()
     apple.update(next)
+    teller.update(next)
   }
   const refresh = () => readCalendar().then(seen, (error) => orca.log(error.message))
 
@@ -165,9 +160,11 @@ export default async function activate(orca) {
     clearTimeout(soon)
     clearInterval(poll)
     apple.stop()
+    teller.stop()
     watcher.close()
   }
   showStatus()
+  if (doc) teller.update(doc)
 }
 
 export const deactivate = () => stop()

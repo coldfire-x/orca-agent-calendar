@@ -93,6 +93,17 @@ export default async function (tab) {
   assert.equal((await readCalendar()).items[release.id].start, release.start)
   assert.equal((await items('Second post')).length, 1)
 
+  // The answer was undone at once, so the agent hears only the one that stands.
+  await tab.press('#inb')
+  await tab.press('.b1', 'Accept')
+  await tab.wait(300)
+  assert.match(await tab.message(), /release-bot gets a message/)
+  const told = await tab.orcaCalls(1)
+  assert.equal(told.length, 1)
+  assert.match(told[0], /^agent send --id orca_session_id:stand-in --text \[Agent Calendar\] For release-bot\. The human accepted "Can we submit earlier\?"/)
+  await tab.key('z')
+  assert.match((await tab.orcaCalls(2))[1], /took back the answer/)
+
   // An agent's change that lands while a popover is open waits, and nothing typed is lost.
   await tab.press('.seg button', 'Plan')
   await tab.click(
