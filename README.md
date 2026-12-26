@@ -18,7 +18,7 @@ One calendar for you, your agents and your bots, inside [Orca](https://github.co
 
 ## Install
 
-Agent Calendar needs Orca 1.4.276 or newer, and [Node.js](https://nodejs.org) 20 or newer on your `PATH` for the agents' tools.
+Agent Calendar is for macOS. It needs Orca 1.4.276 or newer, and [Node.js](https://nodejs.org) 20 or newer on your `PATH` for the agents' tools.
 
 ```sh
 orca plugin install coldfire-x/orca-agent-calendar
@@ -78,7 +78,7 @@ Each message starts a turn for that agent, like one you type yourself.
 
 ## Copy to Apple Calendar
 
-On a Mac, turn on **Show in Apple Calendar** at the bottom of the sidebar panel, or in the calendar list of the full calendar. macOS asks once whether Orca may use your calendars. If your Mac uses iCloud calendars the copy goes there, so your iPhone and iPad see it too; otherwise it stays on this Mac. Other systems do not show the switch.
+Turn on **Show in Apple Calendar** at the bottom of the sidebar panel, or in the calendar list of the full calendar. macOS asks once whether Orca may use your calendars. If your Mac uses iCloud calendars the copy goes there, so your iPhone and iPad see it too; otherwise it stays on this Mac.
 
 The plan goes to its own calendar, named Agent Calendar, and is kept up to date while Orca runs. It is one-way: a change you make there is replaced, and your other calendars are never read or changed. Turning it off removes the copy. Public holidays and items without a date are not copied.
 
@@ -105,7 +105,7 @@ Orca asks you to approve these:
 - Holidays: none, or China for 2027. Regions are in [`src/holidays.mjs`](src/holidays.mjs), and more are welcome.
 - Apple Calendar gets a copy, but changes made there do not come back. There is no Google Calendar sync.
 - The pages need the Orca desktop app; Orca in a web browser cannot show them.
-- Agents on another computer, over SSH or in WSL do not reach this calendar.
+- Agents on another computer or over SSH do not reach this calendar.
 
 ## Develop
 

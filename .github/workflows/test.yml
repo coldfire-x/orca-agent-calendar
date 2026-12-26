@@ -19,11 +19,9 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { os: ubuntu-latest, node: 20 } # the oldest the README promises
-          - { os: ubuntu-latest, node: 24 }
-          - { os: windows-latest, node: 22 }
-          - { os: macos-15-intel, node: 22 } # GitHub often has no free Apple silicon machine
-    runs-on: ${{ matrix.os }}
+          - node: 20 # the oldest the README promises
+          - node: 24
+    runs-on: macos-15-intel # GitHub often has no free Apple silicon machine
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
@@ -33,7 +31,7 @@ jobs:
       - run: node --test test/*.test.mjs
         shell: bash
 
-  # The pages in a real browser, with the real worker.
+  # The pages in a real browser, with the real worker. Linux only because it starts fastest.
   pages:
     runs-on: ubuntu-latest
     timeout-minutes: 10
