@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.4.0
+
+- Reply to a request in your own words. Send them with Accept or Decline, or on their own; the agent gets them in its message.
+
 ## 0.3.0
 
 - When you accept or decline a request, the agent that asked gets a message with your answer and can go on.

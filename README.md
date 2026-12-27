@@ -10,7 +10,7 @@ One calendar for you, your agents and your bots, inside [Orca](https://github.co
 - **Plan releases.** Give a release a submit day and the number of working days its review takes. The calendar works out the answer date and warns you when the plan is late. Move the release and its open steps move with it.
 - **Highlight days.** Mark a launch, or a period such as "No releases", so nobody misses it.
 - **Filter** by person, bot, agent or project.
-- **Stay in charge.** When an agent wants to move your task or a release, nothing moves. You get a request with the old and new dates, you accept or decline, and the agent gets a message with your answer.
+- **Stay in charge.** When an agent wants to move your task or a release, nothing moves. You get a request with the old and new dates, you accept, decline or reply in your own words, and the agent gets a message with your answer.
 
 ![A bot asks to submit a release a day earlier](images/request.png)
 
@@ -67,7 +67,9 @@ This rule prevents accidents; it is not a security wall. Agents say who they are
 
 ### What happens when you answer
 
-A few seconds after you accept or decline, the agent that asked gets a message in the chat or terminal it asked from, and goes on with its work. The pause leaves you time to undo; if you undo later, it is told that too. Several answers in a row arrive as one message.
+Press **Reply…** to write to the agent. Your words go along with **Accept** or **Decline**. With **Only reply** you do neither: the dates stay, the request closes, and the agent acts on what you wrote and asks again if it still needs other dates.
+
+A few seconds after you answer, the agent that asked gets a message in the chat or terminal it asked from, and goes on with its work. The pause leaves you time to undo; if you undo later, it is told that too. Several answers in a row arrive as one message.
 
 - A **bot** whose chat cannot take the message gets it in its Home Chat.
 - An **agent that has quit** cannot be told. You get a notification, and it sees the answer when it next reads the calendar.

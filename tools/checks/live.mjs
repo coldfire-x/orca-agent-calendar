@@ -109,6 +109,36 @@ export default async function (tab) {
   assert.equal((await readCalendar()).requests[request.id].status, 'declined')
   assert.equal((await readCalendar()).items[release.id].start, release.start)
 
+  // A reply in words: kept when the popover closes, sent alone or with an answer, and taken back by undo.
+  await tab.key('z')
+  assert.match((await tab.orcaCalls(4))[3], /took back the answer/)
+  const box = '#pop .ask textarea'
+  await tab.press('#inb')
+  await tab.press('#pop button', 'Reply…')
+  assert.equal(await tab.run(`document.activeElement === document.querySelector('${box}')`), true)
+  await tab.press('#pop button', 'Only reply') // nothing written, nothing sent
+  assert.equal((await readCalendar()).requests[request.id].status, 'open')
+  await tab.set(box, 'Why so early?', 'input')
+  await tab.shot('.shots/reply.png')
+  await tab.key('Escape')
+  await tab.press('#inb')
+  assert.equal(await tab.run(`document.querySelector('${box}').value`), 'Why so early?')
+  await tab.press('#pop button', 'Only reply')
+  assert.match(await tab.message(), /Replied\. The dates stay as they were\. release-bot gets a message/)
+  assert.match((await tab.orcaCalls(5))[4], /neither accepted nor declined .* and wrote: "Why so early\?"/)
+  const replied = await readCalendar()
+  assert.equal(replied.requests[request.id].status, 'replied')
+  assert.equal(replied.items[release.id].start, release.start)
+  const { answersToYou } = await callTool('calendar_read', { as: 'release-bot' }, 'claude-code')
+  assert.equal(answersToYou[0].message, 'Why so early?')
+  await tab.key('z')
+  assert.match((await tab.orcaCalls(6))[5], /took back the answer/)
+  assert.equal((await readCalendar()).requests[request.id].message, undefined)
+  await tab.press('#inb')
+  await tab.set(box, 'Keep the old day', 'input')
+  await tab.press('#pop button', 'Decline')
+  assert.match((await tab.orcaCalls(7))[6], /declined .* and wrote: "Keep the old day"\. The dates stay/)
+
   // An agent's change that lands while a popover is open waits, and nothing typed is lost.
   await tab.press('.seg button', 'Plan')
   await tab.click(

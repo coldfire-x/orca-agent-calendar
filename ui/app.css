@@ -1900,6 +1900,22 @@ button[aria-pressed='true'] > .av,
   gap: 8px;
   margin-top: 11px;
 }
+.ac button {
+  padding: 0 12px;
+  white-space: nowrap;
+}
+.ac button:disabled {
+  opacity: 0.45;
+}
+.ask textarea {
+  display: block;
+  margin-top: 11px;
+  font-size: 13px;
+  resize: none;
+  field-sizing: content;
+  min-height: 52px;
+  max-height: 160px;
+}
 .und {
   display: flex;
   gap: 10px;

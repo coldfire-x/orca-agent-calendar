@@ -147,7 +147,7 @@ export const TOOLS = [
   {
     name: 'calendar_update',
     description:
-      "Change items by id: dates, title, note, project, who, or done. If any item is the human's, another agent's or a release, only dates can change, nothing moves yet, and the human gets one request to accept or decline; then title and why are needed. Moving a release also moves its open steps.",
+      "Change items by id: dates, title, note, project, who, or done. If any item is the human's, another agent's or a release, only dates can change, nothing moves yet, and the human gets one request to accept, decline or reply to in words; then title and why are needed. A reply without accepting moves nothing: act on it, and ask again if you still need other dates. Moving a release also moves its open steps.",
     inputSchema: object(
       {
         as: AS,
@@ -270,7 +270,7 @@ function read(doc, args, me) {
       .map(({ id, by, title, moves }) => ({ id, by, title, moves })),
     answersToYou: requests
       .filter((r) => r.by === me && r.status !== 'open')
-      .map(({ id, title, status, answeredAt }) => ({ id, title, status, answeredAt })),
+      .map(({ id, title, status, message, answeredAt }) => ({ id, title, status, message, answeredAt })),
     withoutDate: Object.values(doc.undated)
       .filter(inProject)
       .map(({ title, who: w, by }) => ({ title, who: w, by }))
@@ -352,7 +352,7 @@ export async function answer(message, session) {
     return ok({
       protocolVersion: VERSIONS.includes(params.protocolVersion) ? params.protocolVersion : VERSIONS[0],
       capabilities: { tools: {} },
-      serverInfo: { name: 'agent-calendar', title: 'Agent Calendar', version: '0.3.0' },
+      serverInfo: { name: 'agent-calendar', title: 'Agent Calendar', version: '0.4.0' },
       instructions: INSTRUCTIONS
     })
   }

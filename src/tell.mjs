@@ -22,24 +22,32 @@ export function addressFrom(env = process.env, cwd = process.cwd()) {
 
 const span = (start, end) => (start === end ? start : `${start} to ${end}`)
 
+/** What an agent has to hear about: an answer given again with other words is a new one. */
+const answerOf = ({ status, message }) => (message ? `${status}: ${message}` : status)
+
 function sentence(doc, request) {
   const title = `"${request.title}"`
+  const wrote = request.message ? ` and wrote: "${request.message}"` : ''
   if (request.status === 'open')
     return `The human took back the answer to ${title}. It is open again, so do not act on the earlier answer.`
-  if (request.status === 'declined') return `The human declined ${title}. The dates stay as they were.`
+  if (request.status === 'replied')
+    return `The human neither accepted nor declined ${title}${wrote}. The dates stay as they were and this request is closed. Act on what they wrote; to ask for dates again, use calendar_update and answer them in \`why\`.`
+  if (request.status === 'declined') return `The human declined ${title}${wrote}. The dates stay as they were.`
   const moves = request.moves.filter((move) => doc.items[move.id])
   const dates = moves
     .slice(0, SHOWN)
     .map(({ id }) => `${doc.items[id].title}: ${span(doc.items[id].start, doc.items[id].end)}`)
   if (moves.length > SHOWN) dates.push(`and ${moves.length - SHOWN} more`)
-  return `The human accepted ${title}.${dates.length ? ` Dates now: ${dates.join('; ')}.` : ''}`
+  return `The human accepted ${title}${wrote}.${dates.length ? ` Dates now: ${dates.join('; ')}.` : ''}`
 }
 
 /** One line, because a terminal agent gets it as typed text. */
 export const messageFor = (doc, requests) =>
   `[Agent Calendar] For ${doc.people[requests[0].by]?.name ?? requests[0].by}. ${requests
     .map((request) => sentence(doc, request))
-    .join(' ')} Continue the work that waited for this; calendar_read has the whole plan.`.replace(
+    .join(' ')} ${
+    requests.some((request) => request.status !== 'replied') ? 'Continue the work that waited for this; ' : ''
+  }calendar_read has the whole plan.`.replace(
     /[\s\p{Cc}]+/gu,
     ' '
   )
@@ -94,7 +102,7 @@ export function createTeller({ failed = () => {}, log = () => {}, run = runOrca,
 
   const news = () =>
     Object.values(latest.requests).filter(
-      (r) => r.reply && (r.status === 'open' ? told[r.id] : told[r.id] !== r.status)
+      (r) => r.reply && (r.status === 'open' ? told[r.id] : told[r.id] !== answerOf(r))
     )
   const load = async () =>
     (told ??= await readFile(file(), 'utf8')
@@ -108,9 +116,9 @@ export function createTeller({ failed = () => {}, log = () => {}, run = runOrca,
     for (const requests of Object.values(groups)) {
       const reason = await deliver(requests[0].reply, messageFor(doc, requests), run)
       if (reason) failed(doc.people[requests[0].by]?.name ?? requests[0].by, reason)
-      for (const { id, status } of requests) {
-        if (status === 'open') delete told[id]
-        else told[id] = status
+      for (const request of requests) {
+        if (request.status === 'open') delete told[request.id]
+        else told[request.id] = answerOf(request)
       }
       for (const id of Object.keys(told)) if (!doc.requests[id]) delete told[id]
       await writeWhole(file(), JSON.stringify(told) + '\n')

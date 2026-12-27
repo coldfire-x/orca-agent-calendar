@@ -413,17 +413,24 @@ function putUndated(u, day) {
   render()
   say(`${u.name} is on ${F(day)}`, 1)
 }
-function accept(p, ok) {
+/* what you are writing to an agent, by request, so closing the popover or undoing loses nothing */
+const drafts = {}
+const SAID = {
+  accepted: ['accepted: ', 'Accepted. '],
+  declined: ['declined: ', 'Declined. The dates stay as they were. '],
+  replied: ['replied to: ', 'Replied. The dates stay as they were. ']
+}
+function respond(p, status) {
+  const message = drafts[p.id]?.trim()
   snap()
-  Object.assign(S.req[p.id], { status: ok ? 'accepted' : 'declined', answeredAt: new Date().toISOString() })
-  if (ok) p.moves.forEach((m) => Object.assign(get(m.id) || {}, m))
+  Object.assign(S.req[p.id], { status, answeredAt: new Date().toISOString(), ...(message && { message }) })
+  if (status === 'accepted') p.moves.forEach((m) => Object.assign(get(m.id) || {}, m))
   derive()
-  log('you', (ok ? 'accepted: ' : 'declined: ') + p.title)
+  log('you', SAID[status][0] + p.title)
   closePop()
   render()
   say(
-    (ok ? 'Accepted. ' : 'Declined. The dates stay as they were. ') +
-      `${nm(p.by)} ${p.reply ? 'gets a message' : 'will see it in the calendar'}.`,
+    `${SAID[status][1]}${nm(p.by)} ${p.reply ? 'gets a message' : 'will see it in the calendar'}.`,
     1
   )
 }
@@ -2525,6 +2532,54 @@ function evPop(old, an, focus) {
     ti.select()
   }
 }
+/* Accept and Decline send what you wrote along; Reply sends only the words and leaves the dates. */
+function answerRow(p) {
+  const writing = drafts[p.id] != null,
+    reply = h(
+      'button',
+      {
+        class: 'b2',
+        onclick: () => {
+          if (writing) return respond(p, 'replied')
+          drafts[p.id] = ''
+          const next = answerRow(p)
+          row.replaceWith(next)
+          const pop = $('#pop')
+          pop.style.top = Math.max(10, Math.min(pop.offsetTop, innerHeight - pop.offsetHeight - 10)) + 'px'
+          next.scrollIntoView({ block: 'nearest' })
+          next.querySelector('textarea').focus()
+        }
+      },
+      writing ? 'Only reply' : 'Reply…'
+    ),
+    check = () => (reply.disabled = writing && !drafts[p.id].trim()),
+    row = h(
+      'div',
+      {},
+      writing &&
+        h('textarea', {
+          class: 'fld',
+          rows: 2,
+          maxLength: 1000,
+          placeholder: 'Sent with your answer',
+          'aria-label': 'Reply to ' + nm(p.by),
+          value: drafts[p.id],
+          oninput: (v) => {
+            drafts[p.id] = v.target.value
+            check()
+          }
+        }),
+      h(
+        'div',
+        { class: 'ac' },
+        h('button', { class: 'b1', onclick: () => respond(p, 'accepted') }, 'Accept'),
+        h('button', { class: 'b2', onclick: () => respond(p, 'declined') }, 'Decline'),
+        reply
+      )
+    )
+  check()
+  return row
+}
 const card = (p) =>
   h(
     'div',
@@ -2555,12 +2610,7 @@ const card = (p) =>
       )
     }),
     p.why && h('p', { class: 'mut', style: 'margin-top:9px' }, p.why),
-    h(
-      'div',
-      { class: 'ac' },
-      h('button', { class: 'b1', onclick: () => accept(p, true) }, 'Accept'),
-      h('button', { class: 'b2', onclick: () => accept(p, false) }, 'Decline')
-    )
+    answerRow(p)
   )
 const propPop = (p, an) => p && pop(an, 'Request', card(p))
 function undEl(u) {

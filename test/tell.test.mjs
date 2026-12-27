@@ -60,6 +60,19 @@ test('the message is one line with the answer and the dates', () => {
   assert.doesNotMatch(text, /[\n\u001b]/)
 })
 
+test('what the human wrote goes along, and a reply alone is not a yes', () => {
+  const doc = plan(['a', 'accepted'], ['b', 'declined'], ['c', 'replied'])
+  doc.requests.a.message = 'Good,\nbut tell me first'
+  doc.requests.b.message = 'Try 13 January'
+  doc.requests.c.message = 'Why so early?'
+  const text = messageFor(doc, Object.values(doc.requests))
+  assert.match(text, /accepted "Move a\?" and wrote: "Good, but tell me first"\. Dates now/)
+  assert.match(text, /declined "Move b\?" and wrote: "Try 13 January"\. The dates stay/)
+  assert.match(text, /neither accepted nor declined "Move c\?" and wrote: "Why so early\?"\. The dates stay/)
+  const alone = messageFor(doc, [doc.requests.c])
+  assert.doesNotMatch(alone, /The human accepted|Dates now|Continue the work/)
+})
+
 test('a terminal gets text only while its agent runs there', async () => {
   const address = { terminal: 't1', pane: 'p1' }
   const here = orca({
@@ -120,6 +133,24 @@ test('answers go out once, together, after time to undo, also across a restart',
   assert.match(sent()[1][5], /took back the answer to "Move a\?"/)
   teller.stop()
   assert.deepEqual(failures, [])
+})
+
+test('the same answer with other words is told again', async () => {
+  const { run, sent } = orca({ 'agent send': yes() })
+  const teller = createTeller({ run, settle: 10 })
+  const replied = (message) => {
+    const doc = plan(['w', 'replied'])
+    doc.requests.w.message = message
+    return doc
+  }
+  teller.update(replied('Why?'))
+  await heard({ w: 'replied: Why?' })
+  teller.update(replied('Why so early?')) // undone and written again before the agent heard of the undo
+  await heard({ w: 'replied: Why so early?' })
+  teller.update(replied('Why so early?'))
+  await wait(100)
+  teller.stop()
+  assert.equal(sent().length, 2)
 })
 
 test('an agent that cannot be reached is reported once', async () => {
