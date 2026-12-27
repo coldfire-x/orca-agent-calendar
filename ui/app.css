@@ -1897,6 +1897,7 @@ button[aria-pressed='true'] > .av,
 }
 .ac {
   display: flex;
+  flex-wrap: wrap;
   gap: 8px;
   margin-top: 11px;
 }

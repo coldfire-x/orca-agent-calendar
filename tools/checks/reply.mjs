@@ -5,6 +5,8 @@ export default async function (tab) {
   await tab.size(300, 420, 2)
   await tab.load('panel', 'today=2026-12-24&theme=dark')
   await tab.press('#inb')
+  // A tall request leaves its buttons below the fold, more so with Linux's larger letters.
+  await tab.run(`document.querySelector('#pop .ac').scrollIntoView({ block: 'nearest' })`)
   await tab.press('#pop button', 'Reply…')
   await tab.set('#pop textarea', 'Can it be 13 January? 我那天在外地', 'input')
   const [cut, bottom] = await tab.run(
