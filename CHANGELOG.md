@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.5.0
+
+- View a paired remote Orca server's calendar in read-only mode, and switch between this Mac and remote instances in the full calendar without touching your local plans.
+- Pressing Calendar in the status bar now also opens the Calendar tab in Orca's right sidebar alongside the full calendar page.
+
 ## 0.4.0
 
 - Reply to a request in your own words. Send them with Accept or Decline, or on their own; the agent gets them in its message.

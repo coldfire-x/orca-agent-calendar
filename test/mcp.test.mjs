@@ -152,7 +152,7 @@ test('many processes writing at once lose nothing', async () => {
   )
   agents.forEach((agent) => agent.close())
   assert.equal(Object.keys((await readCalendar()).items).length, start + 24)
-  assert.deepEqual((await readdir(home)).sort(), ['calendar.json', 'server.mjs'])
+  assert.deepEqual((await readdir(home)).sort(), ['Calendar', 'calendar.json', 'instance.json', 'server.mjs'])
 })
 
 test('a save works while others keep reading', async () => {
@@ -171,7 +171,7 @@ test('a save works while others keep reading', async () => {
   }
   await Promise.all(readers)
   assert.equal((await readCalendar()).projects.busy.name, 'Busy 99')
-  assert.deepEqual((await readdir(home)).sort(), ['calendar.json', 'server.mjs'])
+  assert.deepEqual((await readdir(home)).sort(), ['Calendar', 'calendar.json', 'instance.json', 'server.mjs'])
 })
 
 test('a damaged file is never replaced', async () => {

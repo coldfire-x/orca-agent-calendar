@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { after, before, beforeEach, test } from 'node:test'
 import { setTimeout as wait } from 'node:timers/promises'
-import { addItems, addRelease, changeItems, emptyDoc, rulesFor, toDay } from '../src/core.mjs'
+import { addItems, addRelease, changeItems, emptyDoc, parsePage, rulesFor, toDay } from '../src/core.mjs'
 import { changeCalendar, readCalendar } from '../src/store.mjs'
 import activate, { deactivate, statusFor } from '../src/worker.mjs'
 import { standInOrca } from './stand-in.mjs'
@@ -70,23 +70,31 @@ after(async () => {
 
 test('starting makes the page file and the file agents start their tools from', async () => {
   assert.match(await readFile(join(data, 'server.mjs'), 'utf8'), /src\/mcp\.mjs"\nserve\(\)/)
-  assert.match(await readFile(join(data, 'Calendar', 'Calendar.agentcal'), 'utf8'), /Open this file in Orca/)
+  const page = parsePage(await readFile(join(data, 'Calendar', 'Calendar.agentcal'), 'utf8'))
+  assert.ok(page?.host?.id)
+  assert.ok(page?.host?.name)
+  assert.deepEqual(page.doc.items, {})
   assert.deepEqual(Object.keys(handlers).sort(), [
     'apple.retry',
     'apple.status',
     'calendar.apply',
     'calendar.get',
-    'calendar.open'
+    'calendar.open',
+    'calendar.places'
   ])
   assert.deepEqual(Object.keys(commands), ['open'])
 })
 
-test('the page reads and saves the calendar', async () => {
+test('the page reads and saves the calendar, and mirrors changes into Calendar.agentcal', async () => {
   const got = await handlers['calendar.get']()
   assert.deepEqual(got.items, {})
   const saved = await handlers['calendar.apply']({ projects: { p1: { name: 'Atlas', color: '#30c465' } } })
   assert.equal(saved.projects.p1.name, 'Atlas')
   assert.equal((await readCalendar()).projects.p1.name, 'Atlas')
+  const mirrored = parsePage(await readFile(join(data, 'Calendar', 'Calendar.agentcal'), 'utf8'))
+  assert.equal(mirrored.doc.projects.p1.name, 'Atlas')
+  const { host } = await handlers['calendar.places']()
+  assert.equal(mirrored.host.id, host.id)
   await assert.rejects(handlers['calendar.apply']({ items: { a: { id: 'a', start: 'soon' } } }), /2027-01-31/)
 })
 
@@ -125,18 +133,60 @@ test('your answer goes to the agent that asked; you hear when it cannot', async 
   assert.ok(logs.some((line) => /release-bot was not told/.test(line)))
 })
 
-test('the full calendar opens in its workspace, or through the orca command the first time', async () => {
+test('the full calendar opens locally or on a remote Orca instance, and lists paired remote calendars', async () => {
   workspaces = [
-    { id: 'far', hostId: 'ssh:box', path: join(data, 'Calendar') },
-    { id: 'w1', hostId: 'local', path: join(data, 'Calendar') }
+    { id: 'far-ssh', hostId: 'ssh:box', kind: 'folder', name: 'Calendar', path: '/home/dev/.agent-calendar/Calendar' },
+    { id: 'far-srv', hostId: 'runtime:gpu', kind: 'folder', name: 'Calendar', path: '/root/.agent-calendar/Calendar' },
+    { id: 'other', hostId: 'runtime:gpu', kind: 'worktree', name: 'app', path: '/root/app' },
+    { id: 'w1', hostId: 'local', kind: 'folder', name: 'Calendar', path: join(data, 'Calendar') }
   ]
+  const listed = await handlers['calendar.places']()
+  assert.deepEqual(
+    listed.places.map((p) => [p.id, p.name, p.local]),
+    [
+      ['local', 'This Mac', true],
+      ['far-ssh', 'build-box', false],
+      ['far-srv', 'gpu-server', false]
+    ]
+  )
   assert.equal(await commands.open(), 'Calendar opened')
   assert.deepEqual(calls.at(-1), ['editor.open', { workspaceId: 'w1', path: 'Calendar.agentcal' }])
+  assert.deepEqual((await command.calls()).at(-1), ['plugin', 'open', 'local.agent-calendar', '--panel', 'calendar'])
+
+  await handlers['calendar.open']({ workspaceId: 'far-srv' })
+  assert.deepEqual(calls.slice(-2), [
+    ['workspace.open', { workspaceId: 'far-srv' }],
+    ['editor.open', { workspaceId: 'far-srv', path: 'Calendar.agentcal' }]
+  ])
+
   workspaces = []
   assert.equal(await commands.open(), 'Calendar opened')
-  const last = (await command.calls()).at(-1)
-  assert.deepEqual(last.slice(0, 2), ['plugin', 'open'])
-  assert.equal(last.at(-1), join(data, 'Calendar', 'Calendar.agentcal'))
+  const [openedEditor, openedPanel] = (await command.calls()).slice(-2)
+  assert.deepEqual(openedEditor.slice(0, 2), ['plugin', 'open'])
+  assert.equal(openedEditor.at(-1), join(data, 'Calendar', 'Calendar.agentcal'))
+  assert.deepEqual(openedPanel, ['plugin', 'open', 'local.agent-calendar', '--panel', 'calendar'])
+})
+
+test('a headless Orca server registers its Calendar folder so paired desktops can open it', async () => {
+  const serverCalls = []
+  const headless = {
+    log: () => {},
+    host: {
+      has: (method) => method !== 'statusBar.update',
+      call: async (method, params) => (serverCalls.push([method, params]), { workspaces: [] })
+    },
+    commands: { register: () => {} },
+    panels: { handle: () => {}, post: () => {} }
+  }
+  const beforeCount = (await command.calls()).length
+  deactivate()
+  await activate(headless)
+  const added = await until('repo add on headless server', async () =>
+    (await command.calls()).slice(beforeCount).find((args) => args[0] === 'repo' && args[1] === 'add')
+  )
+  assert.deepEqual(added, ['repo', 'add', '--path', join(data, 'Calendar'), '--kind', 'folder', '--json'])
+  deactivate()
+  await activate(orca)
 })
 
 test('a damaged file is reported, and the worker goes on after it is repaired', async () => {

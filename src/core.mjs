@@ -73,6 +73,40 @@ export const emptyDoc = () => ({
   log: []
 })
 
+/** Reads a `.agentcal` file's text. Returns null for an empty file or the 0.4.0 stub, else `{ doc, host }`. */
+export function parsePage(text) {
+  if (typeof text !== 'string' || !text.trim()) return null
+  if (/^Open this file in Orca\b/.test(text.trim())) return null
+  let saved
+  try {
+    saved = JSON.parse(text)
+  } catch {
+    saved = null
+  }
+  if (!saved || typeof saved !== 'object' || !saved.items || typeof saved.items !== 'object')
+    fail('This calendar file is damaged.')
+  if (saved.version > 1) fail('This calendar was written by a newer Agent Calendar. Update the plugin.')
+  const empty = emptyDoc()
+  const raw = saved.host && typeof saved.host === 'object' ? saved.host : null
+  const host = raw
+    ? {
+        id: typeof raw.id === 'string' && raw.id ? raw.id : null,
+        name: typeof raw.name === 'string' && raw.name.trim() ? raw.name.trim() : null
+      }
+    : null
+  const { host: _host, ...rest } = saved
+  return {
+    doc: {
+      ...empty,
+      ...rest,
+      settings: { ...empty.settings, ...saved.settings },
+      projects: { ...empty.projects, ...saved.projects },
+      people: { ...empty.people, ...saved.people }
+    },
+    host
+  }
+}
+
 export const newId = (prefix) => prefix + Date.now().toString(36) + Math.random().toString(36).slice(2, 7)
 
 const line = (value, max, what) => {

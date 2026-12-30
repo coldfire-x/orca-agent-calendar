@@ -12,6 +12,7 @@ import {
   fromView,
   LIMITS,
   isDate,
+  parsePage,
   personId,
   planMove,
   rulesFor,
@@ -236,4 +237,26 @@ test('the file stays small: old answers and log lines go, and a full calendar sa
   assert.equal(doc.log.length, LIMITS.log)
   for (let i = 0; i < LIMITS.items; i++) doc.items[i] = {}
   assert.throws(() => addItems(doc, [{ title: 'One more', start: '2027-01-05' }], 'bot'), /full/)
+})
+
+test('a page file carries its machine stamp, while the old stub and damaged files are handled safely', () => {
+  assert.equal(parsePage(''), null)
+  assert.equal(
+    parsePage('Open this file in Orca to see the calendar. The plans are in ../calendar.json.\n'),
+    null
+  )
+  const doc = emptyDoc()
+  addItems(doc, [{ title: 'Deploy', start: '2027-01-08' }], 'ops-bot')
+  const parsed = parsePage(JSON.stringify({ ...doc, host: { id: 'h123', name: 'gpu-server' } }))
+  assert.deepEqual(parsed.host, { id: 'h123', name: 'gpu-server' })
+  assert.equal('host' in parsed.doc, false)
+  assert.equal(Object.values(parsed.doc.items)[0].title, 'Deploy')
+
+  // A raw calendar.json without a host stamp still parses cleanly.
+  const plain = parsePage(JSON.stringify({ version: 1, items: {} }))
+  assert.equal(plain.host, null)
+  assert.equal(plain.doc.projects.plan.name, 'Planning')
+
+  assert.throws(() => parsePage('{not-json'), /damaged/)
+  assert.throws(() => parsePage(JSON.stringify({ version: 2, items: {} })), /newer Agent Calendar/)
 })

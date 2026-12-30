@@ -167,6 +167,23 @@ button.gl {
   height: 16px;
   background: var(--line);
 }
+button.gl.pl {
+  display: flex;
+  gap: 6px;
+  padding: 0 10px 0 12px;
+  font-size: 13px;
+  max-width: 190px;
+}
+button.gl.pl span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+button.gl.pl svg:last-child {
+  color: var(--mut);
+  transform: rotate(-90deg);
+  flex: none;
+}
 .gl button:hover,
 button.gl:hover {
   background-image: linear-gradient(var(--hover), var(--hover));
@@ -2196,6 +2213,14 @@ button[aria-pressed='true'] > .av,
   background: var(--on);
   padding: 16px;
 }
+.ron {
+  white-space: pre-wrap;
+  word-break: break-word;
+  line-height: 1.45;
+}
+.tk.ro {
+  cursor: default;
+}
 #eg {
   display: flex;
   gap: 14px;
@@ -2223,6 +2248,9 @@ button[aria-pressed='true'] > .av,
   }
 }
 @media (max-width: 860px) {
+  button.gl.pl {
+    max-width: 130px;
+  }
   #head h1 {
     font-size: 23px;
   }

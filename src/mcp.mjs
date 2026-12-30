@@ -352,7 +352,7 @@ export async function answer(message, session) {
     return ok({
       protocolVersion: VERSIONS.includes(params.protocolVersion) ? params.protocolVersion : VERSIONS[0],
       capabilities: { tools: {} },
-      serverInfo: { name: 'agent-calendar', title: 'Agent Calendar', version: '0.4.0' },
+      serverInfo: { name: 'agent-calendar', title: 'Agent Calendar', version: '0.5.0' },
       instructions: INSTRUCTIONS
     })
   }

@@ -8,6 +8,7 @@ import {
   fromView,
   localToday,
   newId,
+  parsePage,
   planMove,
   releaseStateAfter,
   rulesFor,
@@ -55,6 +56,8 @@ const IC = {
   who: '<circle cx="10" cy="7" r="3"/><path d="M4 16.500c.7-3 3-4.500 6-4.500s5.300 1.500 6 4.500"/>',
   hl: '<path d="M4 17h12M6 13l7-8.500 2.700 2.200L9 14.500H6z"/>',
   note: '<path d="M4 6h12M4 10h12M4 14h7"/>',
+  globe:
+    '<circle cx="10" cy="10" r="7"/><path d="M3 10h14M10 3c2.2 2.1 2.2 11.9 0 14M10 3c-2.2 2.1-2.2 11.9 0 14"/>',
   clock: '<circle cx="10" cy="10" r="7"/><path d="M10 6v4l2.500 2"/>'
 }
 const I = (n, s = 18, f) => {
@@ -109,7 +112,11 @@ let doc = emptyDoc(),
   flying = 0,
   waiting = null,
   dragging = false,
-  sample = false
+  sample = false,
+  remote = null,
+  places = [],
+  docSub = null
+const readOnly = () => Boolean(remote)
 const mk = (o) => ({
   id: newId('e'),
   cal: 'plan',
@@ -216,6 +223,10 @@ const snap = () => {
 }
 function save() {
   before = false
+  if (readOnly()) {
+    S.said = []
+    return
+  }
   const after = close(),
     patch = diff(doc, after),
     back = diff(after, doc),
@@ -228,6 +239,7 @@ function save() {
   send({ ...patch, log: said })
 }
 async function send(patch) {
+  if (readOnly()) return
   const next = applyPatch(structuredClone(doc), patch)
   open(next)
   if (sample) return
@@ -294,6 +306,7 @@ function settle() {
     )
 }
 const doUndo = () => {
+  if (readOnly()) return
   const back = undo.pop()
   if (!back) return
   closePop()
@@ -455,14 +468,16 @@ const ring = (e) =>
   h(
     'span',
     {
-      class: 'tk' + (e.done ? ' on' : ''),
+      class: 'tk' + (e.done ? ' on' : '') + (readOnly() ? ' ro' : ''),
       role: 'checkbox',
       'aria-checked': String(e.done),
+      'aria-disabled': readOnly() ? 'true' : null,
       'aria-label': 'Done: ' + e.title,
-      title: 'Your task. Click when done.',
+      title: readOnly() ? (e.done ? 'Done' : 'Open') : 'Your task. Click when done.',
       onpointerdown: (v) => v.stopPropagation(),
       onclick: (v) => {
         v.stopPropagation()
+        if (readOnly()) return
         const x = get(e.id)
         if (!x || e.ghost) return
         snap()
@@ -537,7 +552,7 @@ function wire(el, e) {
     v.stopPropagation()
     v.preventDefault()
     document.activeElement?.blur()
-    e.ghost || e.kind === 'holiday'
+    readOnly() || e.ghost || e.kind === 'holiday'
       ? addEventListener('pointerup', open, { once: true })
       : dragEv(v, get(e.id), open, el)
   }
@@ -713,7 +728,7 @@ function dragEv(v, e, open, el) {
   )
 }
 function dragNew(v, c) {
-  if (v.button || v.pointerType === 'touch' || v.target.closest('button,.ev,.blk')) return
+  if (readOnly() || v.button || v.pointerType === 'touch' || v.target.closest('button,.ev,.blk')) return
   const a = +c.dataset.d,
     g = !!c.closest('.tg'),
     t0 = g && minAt(v, c)
@@ -825,7 +840,8 @@ const bar = (g, a, n, top) => {
     (cl ? 'cl ' : '') + (cr ? 'cr' : ''),
     `left:calc(${(g.f / n) * 100}% + ${cl ? 0 : 3}px);width:calc(${((g.l - g.f + 1) / n) * 100}% - ${(cl ? 0 : 3) + (cr ? 1 : 4)}px);top:${top}px`,
     e.t != null && h('span', { class: 'tm' }, T(e.t)),
-    !e.ghost &&
+    !readOnly() &&
+      !e.ghost &&
       e.t == null &&
       e.kind !== 'holiday' &&
       e.kind !== 'release' &&
@@ -884,7 +900,7 @@ function blkEl(g, a, top, ht) {
     h('b', {}, e.title),
     ht >= 36 && h('small', {}, sub),
     ht >= 96 && note && h('small', {}, note),
-    !e.ghost && !rel && !cr && h('span', { class: 'rz' })
+    !readOnly() && !e.ghost && !rel && !cr && h('span', { class: 'rz' })
   )
   el.dataset.id = (e.ghost ? 'g-' : '') + e.id
   return wire(el, e)
@@ -1030,7 +1046,7 @@ function month(V) {
     for (let d = a; d < a + 7; d++) {
       const x = cell(d)
       x.ondblclick = (v) => {
-        if (!v.target.closest('button,.ev,.blk')) create(d, d)
+        if (!readOnly() && !v.target.closest('button,.ev,.blk')) create(d, d)
       }
       x.append(
         h(
@@ -1124,9 +1140,9 @@ function week(V, n) {
       )
     )
     x.ondblclick = (v) => {
-      if (!v.target.closest('.ev')) create(d, d)
+      if (!readOnly() && !v.target.closest('.ev')) create(d, d)
     }
-    y.ondblclick = (v) => create(d, d, minAt(v, y))
+    y.ondblclick = (v) => !readOnly() && create(d, d, minAt(v, y))
     AC.append(x)
     GC.append(y)
     if (d === TODAY)
@@ -1146,7 +1162,7 @@ function week(V, n) {
           'te',
           `left:calc(${((i + k / ov.length) / n) * 100}% + 2px);width:calc(${100 / n / ov.length}% - 6px);top:${(e.t / 60) * HH}px;height:${Math.max(20, (e.d / 60) * HH - 2)}px`,
           h('span', { class: 'tm' }, T(e.t)),
-          h('span', { class: 'rb' })
+          !readOnly() && h('span', { class: 'rb' })
         )
       )
     })
@@ -1201,7 +1217,7 @@ function gbar(e, top, text, out) {
     icon,
     !mi && (fits || tight) && h('span', { class: 'tx' }, text),
     (mi || (!fits && !tight)) && out && text && h('span', { class: 'ox' }, text),
-    !e.ghost && !rel && w >= 30 && h('span', { class: 'rz' })
+    !readOnly() && !e.ghost && !rel && w >= 30 && h('span', { class: 'rz' })
   )
   el.dataset.id = (e.ghost ? 'g-' : '') + e.id
   return wire(el, e)
@@ -1288,7 +1304,7 @@ function plan(V) {
       {
         class: 'gtk',
         ondblclick: (v) => {
-          if (v.target.closest('.gb')) return
+          if (readOnly() || v.target.closest('.gb')) return
           const k = cellAt(v)
           if (k) create(k.d, k.d, null, 60, 'New event', cal, who)
         }
@@ -1698,16 +1714,17 @@ function render() {
             h('i'),
             inboxBtn()
           ),
-          h(
-            'button',
-            {
-              class: 'gl',
-              'aria-label': 'Quick add',
-              title: 'Quick add',
-              onclick: (v) => quick(v.currentTarget)
-            },
-            I('plus', 20)
-          )
+          !readOnly() &&
+            h(
+              'button',
+              {
+                class: 'gl',
+                'aria-label': 'Quick add',
+                title: 'Quick add',
+                onclick: (v) => quick(v.currentTarget)
+              },
+              I('plus', 20)
+            )
         ),
         h(
           'div',
@@ -1734,6 +1751,7 @@ function render() {
         h(
           'div',
           {},
+          placesBtn(),
           h(
             'button',
             { class: 'gl', 'aria-label': 'Search', title: 'Search', onclick: (v) => search(v.currentTarget) },
@@ -1831,6 +1849,7 @@ function render() {
   ;({ month, week: (x) => week(x, 7), day: (x) => week(x, 1), year, plan })[ui.view](V)
   if (!hasWork()) $('main').append(welcome())
   if (sample) $('main').prepend(sampleBar())
+  else if (remote) $('main').prepend(remoteBar())
   drawMsg()
 }
 const whoBar = () =>
@@ -1965,32 +1984,34 @@ function sidebar() {
         'h2',
         {},
         'Projects',
-        h(
-          'button',
-          {
-            class: 'add',
-            'aria-label': 'New project',
-            title: 'New project',
-            onclick: (v) => projEdit(null, v.currentTarget)
-          },
-          I('plus', 14)
-        )
+        !readOnly() &&
+          h(
+            'button',
+            {
+              class: 'add',
+              'aria-label': 'New project',
+              title: 'New project',
+              onclick: (v) => projEdit(null, v.currentTarget)
+            },
+            I('plus', 14)
+          )
       ),
       PROJ.map((k) =>
         h(
           'div',
           { class: 'pr' },
           pRow(k),
-          h(
-            'button',
-            {
-              class: 'ed',
-              'aria-label': 'Edit ' + CAL[k][0],
-              title: 'Edit',
-              onclick: (v) => projEdit(k, v.currentTarget)
-            },
-            I('more', 15)
-          )
+          !readOnly() &&
+            h(
+              'button',
+              {
+                class: 'ed',
+                'aria-label': 'Edit ' + CAL[k][0],
+                title: 'Edit',
+                onclick: (v) => projEdit(k, v.currentTarget)
+              },
+              I('more', 15)
+            )
         )
       )
     ),
@@ -1998,49 +2019,50 @@ function sidebar() {
       const l = Object.keys(WHO).filter((k) => WHO[k][2] === g)
       return l.length > 0 && h('div', {}, g !== 'you' && h('h2', {}, t), l.map(wRow))
     }),
-    h(
-      'div',
-      {},
-      h(
-        'label',
-        { class: 'chk' },
-        h('span', { class: 'sp' }, 'Holidays'),
-        h(
-          'select',
-          {
-            class: 'pick',
-            'aria-label': 'Holidays',
-            onchange: (v) => {
-              snap()
-              S.settings.holidays = v.target.value
-              v.target.blur()
-              render()
-            }
-          },
-          Object.entries(REGIONS).map(([k, r]) =>
-            h('option', { value: k, selected: k === S.settings.holidays }, r.name)
-          )
-        )
-      ),
+    !readOnly() &&
       h(
         'div',
-        { class: 'chk' },
-        h('span', { class: 'sp' }, 'Notify me of requests'),
-        h('button', {
-          class: 'swt',
-          style: '--c:var(--focus)',
-          role: 'switch',
-          'aria-label': 'Notify me of requests',
-          'aria-checked': String(S.settings.notify),
-          onclick: () => {
-            snap()
-            S.settings.notify = !S.settings.notify
-            render()
-          }
-        })
+        {},
+        h(
+          'label',
+          { class: 'chk' },
+          h('span', { class: 'sp' }, 'Holidays'),
+          h(
+            'select',
+            {
+              class: 'pick',
+              'aria-label': 'Holidays',
+              onchange: (v) => {
+                snap()
+                S.settings.holidays = v.target.value
+                v.target.blur()
+                render()
+              }
+            },
+            Object.entries(REGIONS).map(([k, r]) =>
+              h('option', { value: k, selected: k === S.settings.holidays }, r.name)
+            )
+          )
+        ),
+        h(
+          'div',
+          { class: 'chk' },
+          h('span', { class: 'sp' }, 'Notify me of requests'),
+          h('button', {
+            class: 'swt',
+            style: '--c:var(--focus)',
+            role: 'switch',
+            'aria-label': 'Notify me of requests',
+            'aria-checked': String(S.settings.notify),
+            onclick: () => {
+              snap()
+              S.settings.notify = !S.settings.notify
+              render()
+            }
+          })
+        ),
+        apple.available && !sample && appleRow()
       ),
-      apple.available && !sample && appleRow()
-    ),
     h(
       'div',
       { id: 'mini' },
@@ -2287,6 +2309,103 @@ function evPop(old, an, focus) {
       h('div', { class: 'tl' }, h('span', { class: 'ti' }, e.title)),
       h('div', { class: 'mut', style: 'margin-top:4px' }, R(e.s, e.e))
     )
+  const steps =
+    e.kind === 'release' ? S.ev.filter((x) => x.rel === e.rel && x !== e).sort((a, b) => a.s - b.s) : []
+  const stepRows = steps.map((x) =>
+    h(
+      'button',
+      {
+        class: 'st',
+        style: col(x),
+        onclick: () => {
+          closePop()
+          if (ui.view === 'plan' && ui.mode === 'full') {
+            ui.open.add(x.rel)
+            render()
+          }
+          if (ui.mode === 'full' && !find(x.id)?.isConnected) go(ui.view, x.s)
+          else find(x.id)?.scrollIntoView({ block: 'nearest' })
+          evPop(x, find(x.id))
+        }
+      },
+      x.who === 'you'
+        ? h('span', { class: 'tk' + (x.done ? ' on' : '') }, I('ok', 9))
+        : x.who
+          ? av(x.who)
+          : h('span'),
+      h('span', {}, x.title.replace(' ' + e.title, '')),
+      h('span', { class: 'mut' }, F(x.s))
+    )
+  )
+  if (readOnly()) {
+    pop(
+      an,
+      e.title,
+      h(
+        'div',
+        { class: 'tl', style: col(e) },
+        h('span', { class: 'ti' }, e.title),
+        h('span', { class: 'sw' }, h('i'), c[0])
+      ),
+      h(
+        'div',
+        { class: 'r' },
+        I('clock'),
+        h(
+          'div',
+          { style: 'flex:1' },
+          e.t == null
+            ? R(e.s, e.e)
+            : `${F(e.s)}, ${T(e.t)} to ${T(Math.min(1439, e.t + e.d))}`
+        )
+      ),
+      e.kind === 'release' && [
+        h(
+          'div',
+          { class: 'r' },
+          I('up'),
+          h(
+            'span',
+            { class: 'sp' },
+            e.review
+              ? `Review takes ${e.review} working ${e.review === 1 ? 'day' : 'days'}`
+              : 'No review'
+          )
+        ),
+        e.due != null &&
+          h(
+            'div',
+            { class: 'r' },
+            I('flag'),
+            h(
+              'span',
+              { class: 'sp' + (late(e) ? ' late' : '') },
+              'Due ' + F(e.due) + (late(e) > 0 ? `, ${dayN(late(e))} late` : '')
+            )
+          )
+      ],
+      e.kind !== 'release' &&
+        e.who &&
+        h('div', { class: 'r' }, I('who'), av(e.who, 1), h('span', {}, nm(e.who))),
+      e.note && h('div', { class: 'r a' }, I('note'), h('div', { class: 'ron' }, e.note)),
+      e.kind === 'release' &&
+        steps.length > 0 &&
+        h(
+          'div',
+          { class: 'r', style: 'display:block;padding:9px 0' },
+          h('div', { class: 'ph' }, 'Steps'),
+          stepRows
+        ),
+      e.by &&
+        h(
+          'div',
+          { class: 'ft' },
+          h('span', { class: 'mut sp' }, 'Added by ' + (e.by === 'you' ? 'you' : nm(e.by)))
+        )
+    )
+    mark1()
+    return
+  }
   const ti = h('input', {
     class: 'ti',
     'aria-label': 'Title',
@@ -2322,8 +2441,6 @@ function evPop(old, an, focus) {
         if (b) up(() => f(a * 60 + +b))
       }
     })
-  const steps =
-    e.kind === 'release' ? S.ev.filter((x) => x.rel === e.rel && x !== e).sort((a, b) => a.s - b.s) : []
   pop(
     an,
     e.title,
@@ -2492,32 +2609,7 @@ function evPop(old, an, focus) {
             I('plus', 14)
           )
         ),
-        steps.map((x) =>
-          h(
-            'button',
-            {
-              class: 'st',
-              style: col(x),
-              onclick: () => {
-                closePop()
-                if (ui.view === 'plan' && ui.mode === 'full') {
-                  ui.open.add(x.rel)
-                  render()
-                }
-                if (ui.mode === 'full' && !find(x.id)?.isConnected) go(ui.view, x.s)
-                else find(x.id)?.scrollIntoView({ block: 'nearest' })
-                evPop(x, find(x.id))
-              }
-            },
-            x.who === 'you'
-              ? h('span', { class: 'tk' + (x.done ? ' on' : '') }, I('ok', 9))
-              : x.who
-                ? av(x.who)
-                : h('span'),
-            h('span', {}, x.title.replace(' ' + e.title, '')),
-            h('span', { class: 'mut' }, F(x.s))
-          )
-        )
+        stepRows
       ),
     h(
       'div',
@@ -2610,7 +2702,7 @@ const card = (p) =>
       )
     }),
     p.why && h('p', { class: 'mut', style: 'margin-top:9px' }, p.why),
-    answerRow(p)
+    !readOnly() && answerRow(p)
   )
 const propPop = (p, an) => p && pop(an, 'Request', card(p))
 function undEl(u) {
@@ -2632,7 +2724,7 @@ function undEl(u) {
     )
   )
   el.onpointerdown = (v) => {
-    if (v.button) return
+    if (readOnly() || v.button) return
     moved = false
     let d
     const c = CAL[u.cal][1]
@@ -2658,15 +2750,18 @@ const inbox = (an) =>
   pop(
     an,
     'Inbox',
-    S.prop.length > 0 && [h('div', { class: 'ph' }, 'Waiting for your answer'), S.prop.map(card)],
+    S.prop.length > 0 && [
+      h('div', { class: 'ph' }, readOnly() ? 'Waiting for answer' : 'Waiting for your answer'),
+      S.prop.map(card)
+    ],
     S.und.length > 0 &&
       h(
         'div',
         { class: S.prop.length ? 'sec' : '' },
-        h('div', { class: 'ph' }, 'No date yet, drag onto a day'),
+        h('div', { class: 'ph' }, readOnly() ? 'No date yet' : 'No date yet, drag onto a day'),
         S.und.map(undEl)
       ),
-    !count() && h('div', { class: 'mut' }, 'Nothing is waiting for you.'),
+    !count() && h('div', { class: 'mut' }, readOnly() ? 'Nothing is waiting.' : 'Nothing is waiting for you.'),
     S.log.length > 0 &&
       h(
         'div',
@@ -2696,6 +2791,13 @@ const dayPop = (d, an) =>
     )
   )
 function undPop(u, an) {
+  if (readOnly())
+    return pop(
+      an,
+      u.name,
+      h('div', { class: 'tl' }, h('span', { class: 'ti' }, u.name)),
+      u.note && h('p', { class: 'mut', style: 'margin:5px 0 0' }, u.note)
+    )
   const i = h('input', { class: 'fld', type: 'date', value: iso(TODAY), 'aria-label': 'Day' })
   pop(
     an,
@@ -2988,24 +3090,31 @@ function projEdit(k, an) {
 /* first use */
 const hasWork = () => S.ev.some((e) => e.kind !== 'holiday') || S.und.length > 0 || !ui.ready
 const welcome = () =>
-  h(
-    'div',
-    { id: 'hi' },
-    h('h2', {}, 'Nothing planned yet'),
-    h('p', {}, 'Add something here, or ask an agent: “Add your plan for next week to the calendar.”'),
-    h(
-      'p',
-      { class: 'mut' },
-      'Agents Orca starts from now on can use it. For a bot, also turn on \u201cYour MCP servers\u201d in its tools settings.'
-    ),
-    h(
-      'div',
-      { class: 'ac' },
-      h('button', { class: 'b1', onclick: (v) => quick(v.currentTarget) }, 'Add something'),
-      h('button', { class: 'b2', onclick: (v) => newRelease(v.currentTarget) }, 'New release'),
-      h('button', { class: 'b2', onclick: startSample }, 'See an example')
-    )
-  )
+  readOnly()
+    ? h(
+        'div',
+        { id: 'hi' },
+        h('h2', {}, 'Nothing planned yet'),
+        h('p', { class: 'mut' }, `Agents on ${remote.name} have not added anything to this calendar yet.`)
+      )
+    : h(
+        'div',
+        { id: 'hi' },
+        h('h2', {}, 'Nothing planned yet'),
+        h('p', {}, 'Add something here, or ask an agent: “Add your plan for next week to the calendar.”'),
+        h(
+          'p',
+          { class: 'mut' },
+          'Agents Orca starts from now on can use it. For a bot, also turn on \u201cYour MCP servers\u201d in its tools settings.'
+        ),
+        h(
+          'div',
+          { class: 'ac' },
+          h('button', { class: 'b1', onclick: (v) => quick(v.currentTarget) }, 'Add something'),
+          h('button', { class: 'b2', onclick: (v) => newRelease(v.currentTarget) }, 'New release'),
+          h('button', { class: 'b2', onclick: startSample }, 'See an example')
+        )
+      )
 const sampleBar = () =>
   h(
     'div',
@@ -3025,6 +3134,82 @@ const sampleBar = () =>
         },
         'Close example'
       )
+  )
+const remoteBar = () =>
+  h(
+    'div',
+    { id: 'eg', role: 'status' },
+    h('span', {}, `Viewing ${remote.name} — Read-only.`),
+    !!globalThis.orca?.plugin &&
+      h(
+        'button',
+        {
+          onclick: () =>
+            orca.plugin
+              .request('calendar.open', 'local')
+              .catch((e) => say('Could not open the local calendar. ' + (e.message || '')))
+        },
+        'Open local calendar'
+      )
+  )
+async function refreshPlaces() {
+  if (!globalThis.orca?.plugin) return null
+  const got = await orca.plugin.request('calendar.places').catch(() => null)
+  if (got?.places) places = got.places
+  return got
+}
+function placesPop(an) {
+  const openPlace = (p) => {
+    closePop()
+    orca.plugin
+      .request('calendar.open', p.local ? 'local' : { workspaceId: p.id })
+      .catch((e) => say('Could not open that calendar. ' + (e.message || '')))
+  }
+  const list = places.length ? places : [{ id: 'local', name: 'This Mac', local: true }]
+  pop(
+    an,
+    'Calendars',
+    h('div', { class: 'ph' }, 'Orca instances'),
+    h(
+      'div',
+      { style: 'margin:0 -6px' },
+      list.map((p) => {
+        const active = p.local ? !remote : Boolean(remote && remote.name === p.name)
+        return h(
+          'button',
+          {
+            class: 'chk',
+            'aria-pressed': String(active),
+            onclick: () => openPlace(p)
+          },
+          I(p.local ? 'cal' : 'globe', 15),
+          h('span', { class: 'sp' }, p.name),
+          !p.local && h('span', { class: 'cnt' }, 'read-only'),
+          active && I('ok', 14)
+        )
+      })
+    )
+  )
+}
+const placesBtn = () =>
+  !sample &&
+  !!globalThis.orca?.plugin &&
+  (places.length > 1 || Boolean(remote)) &&
+  h(
+    'button',
+    {
+      class: 'gl pl',
+      'aria-label': 'Switch calendar',
+      title: 'Switch Orca instance calendar',
+      onclick: async (v) => {
+        const btn = v.currentTarget
+        await refreshPlaces()
+        placesPop(btn)
+      }
+    },
+    I(remote ? 'globe' : 'cal', 16),
+    h('span', {}, remote ? remote.name : 'This Mac'),
+    I('l', 13)
   )
 function startSample() {
   sample = true
@@ -3086,9 +3271,46 @@ function start(next) {
   render()
 }
 async function load() {
+  docSub?.dispose?.()
+  docSub = null
+  remote = null
+  let fromDoc = false
   try {
+    const [info, ed] = await Promise.all([
+      refreshPlaces(),
+      globalThis.orca?.document?.get ? orca.document.get().catch(() => null) : null
+    ])
+    const localId = info?.host?.id ?? null
+    const text = ed?.content?.kind === 'text' ? ed.content.text : null
+    if (text != null) {
+      fromDoc = true
+      const parsed = parsePage(text)
+      fromDoc = false
+      if (parsed && (!localId || parsed.host?.id !== localId)) {
+        remote = {
+          id: parsed.host?.id ?? 'remote',
+          name: parsed.host?.name || 'Remote calendar'
+        }
+        start(parsed.doc)
+        if (orca.document.onDidChange) {
+          docSub = orca.document.onDidChange((nextEd) => {
+            if (sample || !remote || nextEd?.content?.kind !== 'text') return
+            try {
+              const nextParsed = parsePage(nextEd.content.text)
+              if (!nextParsed) return
+              if (nextParsed.host?.name) remote.name = nextParsed.host.name
+              incoming(nextParsed.doc)
+            } catch (e) {
+              say('Could not read the calendar. ' + (e.message || ''))
+            }
+          })
+        }
+        return
+      }
+    }
     start(await orca.plugin.request('calendar.get'))
   } catch (e) {
+    if (fromDoc) remote = { id: 'remote', name: 'Remote calendar' }
     start(emptyDoc())
     ui.ready = false
     render()
@@ -3127,7 +3349,8 @@ addEventListener('keydown', (k) => {
   if (k.key === 'ArrowLeft') shift(-1)
   else if (k.key === 'ArrowRight') shift(1)
   else if (k.key === 't') go(ui.view, TODAY)
-  else if ((k.key === 'Backspace' || k.key === 'Delete') && ui.sel && get(ui.sel)) del(get(ui.sel))
+  else if ((k.key === 'Backspace' || k.key === 'Delete') && !readOnly() && ui.sel && get(ui.sel))
+    del(get(ui.sel))
 })
 let rs
 addEventListener('resize', () => {
@@ -3143,9 +3366,15 @@ try {
 } catch {}
 if (globalThis.orca?.plugin) {
   orca.plugin.on('calendar.changed', async ({ rev }) => {
-    if (sample || rev === doc.rev) return
+    if (sample || readOnly() || rev === doc.rev) return
     const next = await orca.plugin.request('calendar.get').catch(() => null)
-    if (next && !sample) incoming(next)
+    if (next && !sample && !readOnly()) incoming(next)
+  })
+  addEventListener('focus', async () => {
+    const beforeCount = places.length
+    await refreshPlaces()
+    if (ui.ready && ui.mode === 'full' && places.length !== beforeCount && $('#pop').hidden && !dragging)
+      render()
   })
   orca.plugin.on('apple.status', appleNews)
   orca.plugin

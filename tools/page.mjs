@@ -176,6 +176,7 @@ async function openTab(name) {
     worker,
     size: (width, height, scale = 1) =>
       send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: scale, mobile: false }),
+    beforeLoad: (source) => send('Page.addScriptToEvaluateOnNewDocument', { source }),
     async load(page, query = '') {
       await send('Page.navigate', { url: `${base}/ui/${page}.html?${query}` })
       await wait(600)

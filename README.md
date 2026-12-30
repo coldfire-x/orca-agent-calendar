@@ -11,6 +11,7 @@ One calendar for you, your agents and your bots, inside [Orca](https://github.co
 - **Highlight days.** Mark a launch, or a period such as "No releases", so nobody misses it.
 - **Filter** by person, bot, agent or project.
 - **Stay in charge.** When an agent wants to move your task or a release, nothing moves. You get a request with the old and new dates, you accept, decline or reply in your own words, and the agent gets a message with your answer.
+- **View remote Orca servers.** Install the plugin on a paired `orca serve` host too, and open its `Calendar` workspace on your Mac in read-only mode without mixing it with your local plans.
 
 ![A bot asks to submit a release a day earlier](images/request.png)
 
@@ -78,6 +79,16 @@ A few seconds after you answer, the agent that asked gets a message in the chat 
 
 Each message starts a turn for that agent, like one you type yourself.
 
+## Remote Orca servers
+
+Each machine keeps its own calendar. To view a paired `orca serve` server's plans from your Mac:
+
+```sh
+orca plugin install coldfire-x/orca-agent-calendar --environment <server>
+```
+
+Approve it there, then pick that server from the instance switcher in the top-right corner of the full calendar (or open its `Calendar` workspace in Orca's sidebar). Remote calendars open **read-only**, update live as remote agents change their plans, and never overwrite your Mac's calendar or Apple Calendar copy. If the remote `Calendar` folder has not shown up yet, add it once with `orca repo add --path ~/.agent-calendar/Calendar --kind folder --environment <server>`.
+
 ## Copy to Apple Calendar
 
 Turn on **Show in Apple Calendar** at the bottom of the sidebar panel, or in the calendar list of the full calendar. macOS asks once whether Orca may use your calendars. If your Mac uses iCloud calendars the copy goes there, so your iPhone and iPad see it too; otherwise it stays on this Mac.
@@ -107,7 +118,7 @@ Orca asks you to approve these:
 - Holidays: none, or China for 2027. Regions are in [`src/holidays.mjs`](src/holidays.mjs), and more are welcome.
 - Apple Calendar gets a copy, but changes made there do not come back. There is no Google Calendar sync.
 - The pages need the Orca desktop app; Orca in a web browser cannot show them.
-- Agents on another computer or over SSH do not reach this calendar.
+- Agents on a machine that is not paired as an Orca workspace do not reach this Mac's calendar; paired remote Orca servers have their own calendar, viewed read-only from your Mac.
 
 ## Develop
 
