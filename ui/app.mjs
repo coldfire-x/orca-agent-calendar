@@ -56,8 +56,6 @@ const IC = {
   who: '<circle cx="10" cy="7" r="3"/><path d="M4 16.500c.7-3 3-4.500 6-4.500s5.300 1.500 6 4.500"/>',
   hl: '<path d="M4 17h12M6 13l7-8.500 2.700 2.200L9 14.500H6z"/>',
   note: '<path d="M4 6h12M4 10h12M4 14h7"/>',
-  globe:
-    '<circle cx="10" cy="10" r="7"/><path d="M3 10h14M10 3c2.2 2.1 2.2 11.9 0 14M10 3c-2.2 2.1-2.2 11.9 0 14"/>',
   clock: '<circle cx="10" cy="10" r="7"/><path d="M10 6v4l2.500 2"/>'
 }
 const I = (n, s = 18, f) => {
@@ -114,7 +112,6 @@ let doc = emptyDoc(),
   dragging = false,
   sample = false,
   remote = null,
-  places = [],
   docSub = null
 const readOnly = () => Boolean(remote)
 const mk = (o) => ({
@@ -1751,7 +1748,6 @@ function render() {
         h(
           'div',
           {},
-          placesBtn(),
           h(
             'button',
             { class: 'gl', 'aria-label': 'Search', title: 'Search', onclick: (v) => search(v.currentTarget) },
@@ -3146,70 +3142,11 @@ const remoteBar = () =>
         {
           onclick: () =>
             orca.plugin
-              .request('calendar.open', 'local')
+              .request('calendar.open')
               .catch((e) => say('Could not open the local calendar. ' + (e.message || '')))
         },
         'Open local calendar'
       )
-  )
-async function refreshPlaces() {
-  if (!globalThis.orca?.plugin) return null
-  const got = await orca.plugin.request('calendar.places').catch(() => null)
-  if (got?.places) places = got.places
-  return got
-}
-function placesPop(an) {
-  const openPlace = (p) => {
-    closePop()
-    orca.plugin
-      .request('calendar.open', p.local ? 'local' : { workspaceId: p.id })
-      .catch((e) => say('Could not open that calendar. ' + (e.message || '')))
-  }
-  const list = places.length ? places : [{ id: 'local', name: 'This Mac', local: true }]
-  pop(
-    an,
-    'Calendars',
-    h('div', { class: 'ph' }, 'Orca instances'),
-    h(
-      'div',
-      { style: 'margin:0 -6px' },
-      list.map((p) => {
-        const active = p.local ? !remote : Boolean(remote && remote.name === p.name)
-        return h(
-          'button',
-          {
-            class: 'chk',
-            'aria-pressed': String(active),
-            onclick: () => openPlace(p)
-          },
-          I(p.local ? 'cal' : 'globe', 15),
-          h('span', { class: 'sp' }, p.name),
-          !p.local && h('span', { class: 'cnt' }, 'read-only'),
-          active && I('ok', 14)
-        )
-      })
-    )
-  )
-}
-const placesBtn = () =>
-  !sample &&
-  !!globalThis.orca?.plugin &&
-  (places.length > 1 || Boolean(remote)) &&
-  h(
-    'button',
-    {
-      class: 'gl pl',
-      'aria-label': 'Switch calendar',
-      title: 'Switch Orca instance calendar',
-      onclick: async (v) => {
-        const btn = v.currentTarget
-        await refreshPlaces()
-        placesPop(btn)
-      }
-    },
-    I(remote ? 'globe' : 'cal', 16),
-    h('span', {}, remote ? remote.name : 'This Mac'),
-    I('l', 13)
   )
 function startSample() {
   sample = true
@@ -3276,11 +3213,11 @@ async function load() {
   remote = null
   let fromDoc = false
   try {
-    const [info, ed] = await Promise.all([
-      refreshPlaces(),
+    const [host, ed] = await Promise.all([
+      globalThis.orca?.plugin ? orca.plugin.request('calendar.host').catch(() => null) : null,
       globalThis.orca?.document?.get ? orca.document.get().catch(() => null) : null
     ])
-    const localId = info?.host?.id ?? null
+    const localId = host?.id ?? null
     const text = ed?.content?.kind === 'text' ? ed.content.text : null
     if (text != null) {
       fromDoc = true
@@ -3369,12 +3306,6 @@ if (globalThis.orca?.plugin) {
     if (sample || readOnly() || rev === doc.rev) return
     const next = await orca.plugin.request('calendar.get').catch(() => null)
     if (next && !sample && !readOnly()) incoming(next)
-  })
-  addEventListener('focus', async () => {
-    const beforeCount = places.length
-    await refreshPlaces()
-    if (ui.ready && ui.mode === 'full' && places.length !== beforeCount && $('#pop').hidden && !dragging)
-      render()
   })
   orca.plugin.on('apple.status', appleNews)
   orca.plugin

@@ -10,21 +10,6 @@ export async function standInOrca(home) {
     `import { appendFileSync } from 'node:fs'
 const args = process.argv.slice(2)
 appendFileSync(${JSON.stringify(list)}, JSON.stringify(args) + '\\n')
-if (args[0] === 'host' && args[1] === 'list') {
-  console.log(
-    JSON.stringify({
-      ok: true,
-      result: {
-        hosts: [
-          { kind: 'local', id: 'local', name: 'this machine' },
-          { kind: 'environment', id: 'gpu', name: 'gpu-server' },
-          { kind: 'ssh', id: 'box', name: 'build-box' }
-        ]
-      }
-    })
-  )
-  process.exit(0)
-}
 const gone = args.includes('orca_session_id:gone')
 console.log(JSON.stringify(gone ? { ok: false, error: { message: 'No such chat' } } : { ok: true, result: {} }))
 process.exit(gone ? 1 : 0)

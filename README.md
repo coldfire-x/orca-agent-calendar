@@ -11,7 +11,7 @@ One calendar for you, your agents and your bots, inside [Orca](https://github.co
 - **Highlight days.** Mark a launch, or a period such as "No releases", so nobody misses it.
 - **Filter** by person, bot, agent or project.
 - **Stay in charge.** When an agent wants to move your task or a release, nothing moves. You get a request with the old and new dates, you accept, decline or reply in your own words, and the agent gets a message with your answer.
-- **View remote Orca servers.** Install the plugin on a paired `orca serve` host too, and open its `Calendar` workspace on your Mac in read-only mode without mixing it with your local plans.
+- **View another Orca machine's calendar.** When your Mac is paired with another Orca desktop or `orca serve` host, open that machine's `Calendar` workspace in read-only mode without mixing it with your local plans.
 
 ![A bot asks to submit a release a day earlier](images/request.png)
 
@@ -25,7 +25,7 @@ Agent Calendar is for macOS. It needs Orca 1.4.276 or newer, and [Node.js](https
 orca plugin install coldfire-x/orca-agent-calendar
 ```
 
-Orca shows what the plugin may do and asks you to approve it. Then press **Calendar** in the status bar, or run **Open calendar** from the command palette. The first time, Orca adds a small folder workspace named Calendar, because a full-size page needs a file to open.
+Orca shows what the plugin may do and asks you to approve it. Then press **Calendar** in the status bar, or run **Open calendar** from the command palette; it opens both the full calendar page and the **Calendar** tab in Orca's right sidebar. The first time, Orca adds a small folder workspace named Calendar, because a full-size page needs a file to open.
 
 ## Let your agents use it
 
@@ -79,15 +79,20 @@ A few seconds after you answer, the agent that asked gets a message in the chat 
 
 Each message starts a turn for that agent, like one you type yourself.
 
-## Remote Orca servers
+## View another Orca machine's calendar
 
-Each machine keeps its own calendar. To view a paired `orca serve` server's plans from your Mac:
+Each machine keeps its own calendar. If you pair a second Mac (or a Linux server running `orca serve`) with your Orca app, you can view that machine's calendar **read-only** from your Mac:
 
-```sh
-orca plugin install coldfire-x/orca-agent-calendar --environment <server>
-```
+1. **Install Agent Calendar on both machines** — on this Mac, and on the paired machine:
+   ```sh
+   orca plugin install coldfire-x/orca-agent-calendar
+   orca plugin install coldfire-x/orca-agent-calendar --environment <server>
+   ```
+   Approve the plugin on each machine when Orca asks. (On a headless `orca serve` machine, the plugin registers its `~/.agent-calendar/Calendar` folder workspace automatically; if it has not appeared yet, run `orca repo add --path ~/.agent-calendar/Calendar --kind folder --environment <server>` once.)
+2. **Open the remote `Calendar` workspace in Orca's left sidebar** (`Cmd + B`), under that paired machine's section.
+3. **Open `Calendar.agentcal`** from the **Files** tab in Orca's right sidebar.
 
-Approve it there, then pick that server from the instance switcher in the top-right corner of the full calendar (or open its `Calendar` workspace in Orca's sidebar). Remote calendars open **read-only**, update live as remote agents change their plans, and never overwrite your Mac's calendar or Apple Calendar copy. If the remote `Calendar` folder has not shown up yet, add it once with `orca repo add --path ~/.agent-calendar/Calendar --kind folder --environment <server>`.
+The remote calendar opens with a **`Viewing <machine> — Read-only.`** banner, supports every view (Day, Week, Month, Year and Plan), search, filters, and item/request details, and updates live as remote agents change their plans. Your local Mac's own calendar, right-sidebar panel, status bar, notifications and Apple Calendar copy stay completely separate; press **Open local calendar** in the banner (or **Calendar** in the status bar) to jump back to this Mac's calendar.
 
 ## Copy to Apple Calendar
 

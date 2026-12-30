@@ -57,45 +57,6 @@ const pluginKey = () =>
     .reverse()
     .find((part) => part.endsWith('.agent-calendar')) ?? 'local.agent-calendar'
 
-const isRemoteCalendar = (workspace) =>
-  Boolean(workspace.hostId && workspace.hostId !== 'local') &&
-  (/[\\/]\.agent-calendar[\\/]Calendar\/?$/i.test(workspace.path) ||
-    (workspace.kind === 'folder' &&
-      workspace.name === 'Calendar' &&
-      /(?:^|[\\/])Calendar\/?$/.test(workspace.path)))
-
-async function hostNames() {
-  const { stdout } = await runOrca(['host', 'list', '--json'])
-  const names = {}
-  try {
-    for (const host of JSON.parse(stdout)?.result?.hosts ?? []) {
-      if (host.kind === 'environment') names[`runtime:${host.id}`] = host.name
-      else if (host.kind === 'ssh') names[`ssh:${host.id}`] = host.name
-      else if (host.id) names[host.id] = host.name
-    }
-  } catch {}
-  return names
-}
-
-export async function listPlaces(orca) {
-  const host = await hostInfo()
-  const { workspaces = [] } = await orca.host.call('workspace.list').catch(() => ({}))
-  const remotes = workspaces.filter(isRemoteCalendar)
-  const names = remotes.length ? await hostNames() : {}
-  return {
-    host,
-    places: [
-      { id: 'local', name: 'This Mac', local: true },
-      ...remotes.map((w) => ({
-        id: w.id,
-        hostId: w.hostId,
-        name: names[w.hostId] || w.hostId.replace(/^(?:runtime|ssh):/, ''),
-        local: false
-      }))
-    ]
-  }
-}
-
 async function ensureFolderRegistered(orca) {
   const folder = await realpath(dirname(pageFile()))
   const { workspaces = [] } = await orca.host.call('workspace.list').catch(() => ({}))
@@ -111,13 +72,7 @@ async function openPanel() {
   await runOrca(['plugin', 'open', pluginKey(), '--panel', 'calendar'])
 }
 
-async function openPage(orca, target) {
-  const workspaceId = typeof target === 'object' && target ? target.workspaceId : target
-  if (typeof workspaceId === 'string' && workspaceId && workspaceId !== 'local') {
-    await orca.host.call('workspace.open', { workspaceId })
-    await orca.host.call('editor.open', { workspaceId, path: 'Calendar.agentcal' })
-    return false
-  }
+async function openPage(orca) {
   await prepareHome()
   const folder = await realpath(dirname(pageFile()))
   const { workspaces } = await orca.host.call('workspace.list')
@@ -213,13 +168,13 @@ export default async function activate(orca) {
     seen(next)
     return next
   })
-  orca.panels.handle('calendar.places', () => listPlaces(orca))
+  orca.panels.handle('calendar.host', () => hostInfo())
   orca.panels.handle('apple.status', async () => apple.status())
   orca.panels.handle('apple.retry', async () => {
     apple.retry()
     return null
   })
-  orca.panels.handle('calendar.open', (target) => openPage(orca, target).then(() => null))
+  orca.panels.handle('calendar.open', () => openPage(orca).then(() => null))
   orca.commands.register('open', async () => {
     try {
       const headless = await openPage(orca)

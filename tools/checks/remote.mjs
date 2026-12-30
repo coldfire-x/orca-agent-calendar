@@ -1,4 +1,4 @@
-// Viewing a paired remote Orca server's calendar in read-only mode, while this Mac keeps its own plans.
+// Viewing a paired remote Orca machine's calendar in read-only mode, while this Mac keeps its own plans.
 import assert from 'node:assert/strict'
 import { addItems, addLog, addRelease, changeItems, emptyDoc, localToday, rulesFor, toText } from '../../src/core.mjs'
 
@@ -12,7 +12,7 @@ export default async function (tab) {
   localDoc.rev = 1
   const localPage = JSON.stringify({ ...localDoc, host: { id: 'h-local-mac', name: 'Mac-Mini' } })
 
-  // Remote Orca server calendar: completely separate plans, release, task, open request and undated item.
+  // Remote Orca machine calendar: separate plans, release, task, open request and undated item.
   const remoteDoc = emptyDoc()
   remoteDoc.projects.engine = { name: 'Engine', color: '#3f97ff' }
   remoteDoc.people['ops-bot'] = { name: 'ops-bot', kind: 'bot' }
@@ -29,7 +29,7 @@ export default async function (tab) {
     'ops-bot',
     rules
   )
-  const [task] = addItems(
+  addItems(
     remoteDoc,
     [{ title: 'Approve shader cache', start: toText(today), project: 'Engine', who: 'you' }],
     'ops-bot'
@@ -64,15 +64,7 @@ export default async function (tab) {
             on: (event, fn) => (T.pluginListeners[event] ??= []).push(fn),
             request: async (name, input) => {
               T.calls.push([name, input ?? null]);
-              if (name === 'calendar.places') {
-                return {
-                  host: { id: 'h-local-mac', name: 'Mac-Mini' },
-                  places: [
-                    { id: 'local', name: 'This Mac', local: true },
-                    { id: 'w-gpu', hostId: 'runtime:gpu', name: 'gpu-server', local: false }
-                  ]
-                };
-              }
+              if (name === 'calendar.host') return { id: 'h-local-mac', name: 'Mac-Mini' };
               if (name === 'calendar.get') return structuredClone(T.localDoc);
               if (name === 'calendar.apply') throw new Error('remote view must never call calendar.apply');
               return null;
@@ -104,17 +96,10 @@ export default async function (tab) {
   assert.equal(await tab.count('#eg'), 0, 'local calendar has no read-only banner')
   assert.equal(await tab.count('.gl[aria-label="Quick add"]'), 1, 'local calendar keeps Quick add')
   assert.equal(await tab.count('.ev,.blk', 'Local Mac standup'), 1)
-  assert.equal(await tab.count('button[aria-label="Switch calendar"]', 'This Mac'), 1)
-  await tab.press('button[aria-label="Switch calendar"]')
-  assert.equal(await tab.count('#pop .chk', 'gpu-server'), 1)
-  await tab.press('#pop .chk', 'gpu-server')
-  const openRemoteCall = await tab.run(`window.__orcaTest.calls.find(([n]) => n === 'calendar.open')`)
-  assert.deepEqual(openRemoteCall, ['calendar.open', { workspaceId: 'w-gpu' }])
 
   // 2. Opening the remote server's Calendar.agentcal switches into read-only mode without mixing local items.
   await tab.load('calendar', 'orca=remote')
   assert.equal(await tab.count('#eg', 'Viewing gpu-server — Read-only.'), 1)
-  assert.equal(await tab.count('button[aria-label="Switch calendar"]', 'gpu-server'), 1)
   assert.equal(await tab.count('.ev,.blk', 'Local Mac standup'), 0, 'local plans do not leak into remote view')
   assert.ok((await tab.count('.ev,.blk', 'Remote Engine 3.0')) > 0)
   assert.equal(await tab.count('.gl[aria-label="Quick add"]'), 0, 'Quick add is hidden in read-only mode')
@@ -127,7 +112,7 @@ export default async function (tab) {
   assert.equal(await tab.count('#pop input, #pop textarea, #pop select, #pop .del'), 0)
   await tab.key('Escape')
 
-  // Dragging, ticking a task, double-clicking a day, Delete and Undo cannot change anything.
+  // Dragging, ticking a task, Delete and Undo cannot change anything.
   await tab.drag(await tab.at('.blk', 'Remote Engine 3.0'), await tab.day(toText(today + 5)))
   await tab.press('.ev .tk')
   assert.equal(await tab.run(`document.querySelector('.ev .tk')?.getAttribute('aria-checked')`), 'false')
@@ -169,17 +154,11 @@ export default async function (tab) {
       0
   )
 
-  // 4. Narrow window layout check with the instance switcher visible, and switching back to local.
-  await tab.size(860, 640)
-  await tab.wait(200)
-  assert.ok(
-    (await tab.run(`(b => b.scrollWidth - b.clientWidth)(document.querySelector('#bar'))`)) <= 0,
-    'toolbar with instance switcher does not overflow at 860px'
-  )
+  // 4. Switching back to this Mac's local calendar from the read-only banner.
   await tab.shot('.shots/remote-readonly.png')
   await tab.press('#eg button', 'Open local calendar')
   const backLocal = await tab.run(`window.__orcaTest.calls.at(-1)`)
-  assert.deepEqual(backLocal, ['calendar.open', 'local'])
+  assert.deepEqual(backLocal, ['calendar.open', null])
   assert.equal(
     await tab.run(`window.__orcaTest.calls.filter(([n]) => n === 'calendar.apply').length`),
     0,

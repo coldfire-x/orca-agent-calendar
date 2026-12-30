@@ -79,8 +79,8 @@ test('starting makes the page file and the file agents start their tools from', 
     'apple.status',
     'calendar.apply',
     'calendar.get',
-    'calendar.open',
-    'calendar.places'
+    'calendar.host',
+    'calendar.open'
   ])
   assert.deepEqual(Object.keys(commands), ['open'])
 })
@@ -93,7 +93,7 @@ test('the page reads and saves the calendar, and mirrors changes into Calendar.a
   assert.equal((await readCalendar()).projects.p1.name, 'Atlas')
   const mirrored = parsePage(await readFile(join(data, 'Calendar', 'Calendar.agentcal'), 'utf8'))
   assert.equal(mirrored.doc.projects.p1.name, 'Atlas')
-  const { host } = await handlers['calendar.places']()
+  const host = await handlers['calendar.host']()
   assert.equal(mirrored.host.id, host.id)
   await assert.rejects(handlers['calendar.apply']({ items: { a: { id: 'a', start: 'soon' } } }), /2027-01-31/)
 })
@@ -133,31 +133,14 @@ test('your answer goes to the agent that asked; you hear when it cannot', async 
   assert.ok(logs.some((line) => /release-bot was not told/.test(line)))
 })
 
-test('the full calendar opens locally or on a remote Orca instance, and lists paired remote calendars', async () => {
+test('the full calendar opens in its local workspace alongside the sidebar panel, or through the orca command the first time', async () => {
   workspaces = [
-    { id: 'far-ssh', hostId: 'ssh:box', kind: 'folder', name: 'Calendar', path: '/home/dev/.agent-calendar/Calendar' },
-    { id: 'far-srv', hostId: 'runtime:gpu', kind: 'folder', name: 'Calendar', path: '/root/.agent-calendar/Calendar' },
-    { id: 'other', hostId: 'runtime:gpu', kind: 'worktree', name: 'app', path: '/root/app' },
-    { id: 'w1', hostId: 'local', kind: 'folder', name: 'Calendar', path: join(data, 'Calendar') }
+    { id: 'far', hostId: 'ssh:box', path: join(data, 'Calendar') },
+    { id: 'w1', hostId: 'local', path: join(data, 'Calendar') }
   ]
-  const listed = await handlers['calendar.places']()
-  assert.deepEqual(
-    listed.places.map((p) => [p.id, p.name, p.local]),
-    [
-      ['local', 'This Mac', true],
-      ['far-ssh', 'build-box', false],
-      ['far-srv', 'gpu-server', false]
-    ]
-  )
   assert.equal(await commands.open(), 'Calendar opened')
   assert.deepEqual(calls.at(-1), ['editor.open', { workspaceId: 'w1', path: 'Calendar.agentcal' }])
   assert.deepEqual((await command.calls()).at(-1), ['plugin', 'open', 'local.agent-calendar', '--panel', 'calendar'])
-
-  await handlers['calendar.open']({ workspaceId: 'far-srv' })
-  assert.deepEqual(calls.slice(-2), [
-    ['workspace.open', { workspaceId: 'far-srv' }],
-    ['editor.open', { workspaceId: 'far-srv', path: 'Calendar.agentcal' }]
-  ])
 
   workspaces = []
   assert.equal(await commands.open(), 'Calendar opened')
