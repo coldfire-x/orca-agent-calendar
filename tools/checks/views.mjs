@@ -10,6 +10,35 @@ export default async function (tab) {
         await tab.run(`document.querySelector('.seg [aria-pressed=true]').textContent.toLowerCase()`),
         view
       )
+      if (view === 'day' || view === 'week') {
+        const indicator = await tab.run(`(() => {
+          const pill = document.querySelector('.hrs .n');
+          const line = document.querySelector('.nowl');
+          const guide = document.querySelector('.nowg');
+          const hrs = [...document.querySelectorAll('.hrs span:not(.n)')];
+          if (!pill || !line) return null;
+          const pr = pill.getBoundingClientRect();
+          const lr = line.getBoundingClientRect();
+          const overlap = hrs.some(h => {
+            const r = h.getBoundingClientRect();
+            return r.bottom > pr.top - 1 && r.top < pr.bottom + 1;
+          });
+          return {
+            text: pill.textContent,
+            leftOk: pr.left >= 2,
+            overlap,
+            aligned: Math.abs((pr.top + pr.height / 2) - (lr.top + lr.height / 2)) <= 1,
+            hasGuide: Boolean(guide)
+          };
+        })()`)
+        assert.deepEqual(indicator, {
+          text: '10:20',
+          leftOk: true,
+          overlap: false,
+          aligned: true,
+          hasGuide: view === 'week'
+        })
+      }
       await tab.shot(`.shots/${view}-${theme}.png`)
     }
   }

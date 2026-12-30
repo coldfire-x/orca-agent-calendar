@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.5.1
+
+- Draw the current time in Day and Week views like Apple Calendar: a filled red time pill in the hour column connected to the current-time line across the grid.
+
 ## 0.5.0
 
 - View a paired remote Orca machine's calendar in read-only mode by opening `Calendar.agentcal` in that machine's `Calendar` workspace, with live updates and without touching your local plans.

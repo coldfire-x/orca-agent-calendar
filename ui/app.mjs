@@ -1122,8 +1122,10 @@ function week(V, n) {
     Hr = h('div', { class: 'hrs' })
   for (let i = 1; i < 24; i++) {
     G.append(h('div', { class: 'hl', style: `top:${i * HH}px` }))
-    if (!now || Math.abs(i * 60 - NOW) > 16) Hr.append(h('span', { style: `top:${i * HH}px` }, T(i * 60)))
+    if (!now || Math.abs(i * 60 - NOW) > 22) Hr.append(h('span', { style: `top:${i * HH}px` }, T(i * 60)))
   }
+  const ny = (NOW / 60) * HH
+  if (now && n > 1) G.append(h('div', { class: 'nowg', style: `top:${ny}px` }))
   for (let i = 0; i < n; i++) {
     const d = a + i,
       x = cell(d),
@@ -1145,8 +1147,11 @@ function week(V, n) {
     if (d === TODAY)
       G.append(
         h('div', {
-          class: 'nowl',
-          style: `left:${(i / n) * 100}%;width:${100 / n}%;top:${(NOW / 60) * HH}px`
+          class: 'nowl' + (n === 1 || i === 0 ? ' join' : ' dot'),
+          style:
+            n === 1 || i === 0
+              ? `left:-3px;width:calc(${100 / n}% + 3px);top:${ny}px`
+              : `left:${(i / n) * 100}%;width:${100 / n}%;top:${ny}px`
         })
       )
     const te = list.filter((e) => e.t != null && e.s === d)
@@ -1164,7 +1169,10 @@ function week(V, n) {
       )
     })
   }
-  if (now) Hr.append(h('span', { class: 'n', style: `top:${(NOW / 60) * HH}px` }, T(NOW)))
+  if (now)
+    Hr.append(
+      h('span', { class: 'n', style: `top:${Math.max(10, Math.min(24 * HH - 10, ny))}px` }, T(NOW))
+    )
   A.append(AC, ...bands(a, n, list), ...ad.map((q) => bar(q, a, n, 5 + q.k * 20)))
   G.prepend(GC)
   const sc = h('div', { class: 'tgw' }, Hr, G)
@@ -3319,7 +3327,7 @@ if (globalThis.orca?.plugin) {
   /* Opened as a plain web page: the example, with ?today= and ?theme= for screenshots and tests. */
   const q = new URLSearchParams(location.search)
   if (q.get('today')) TODAY = D(q.get('today'))
-  NOW = q.get('today') ? 620 : new Date().getHours() * 60
+  NOW = q.get('today') ? 620 : new Date().getHours() * 60 + new Date().getMinutes()
   if ((q.get('theme') || (matchMedia('(prefers-color-scheme:dark)').matches ? 'dark' : 'light')) === 'dark')
     document.documentElement.classList.add('dark')
   sample = true

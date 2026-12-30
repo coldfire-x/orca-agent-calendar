@@ -1369,10 +1369,14 @@ button[aria-pressed='true'] > .av,
   font-variant-numeric: tabular-nums;
 }
 .hrs .n {
-  color: var(--today);
-  font-weight: 600;
-  background: var(--bg);
-  z-index: 4;
+  right: 2px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: var(--today);
+  color: #fff;
+  font-weight: 700;
+  line-height: 1.25;
+  z-index: 6;
 }
 .tg {
   flex: 1;
@@ -1419,22 +1423,34 @@ button[aria-pressed='true'] > .av,
   height: 7px;
   cursor: ns-resize;
 }
+.nowg {
+  position: absolute;
+  left: -3px;
+  right: 0;
+  height: 1px;
+  background: color-mix(in srgb, var(--today) 42%, transparent);
+  transform: translateY(-50%);
+  z-index: 4;
+  pointer-events: none;
+}
 .nowl {
   position: absolute;
-  height: 1.5px;
+  height: 2px;
   background: var(--today);
+  transform: translateY(-50%);
   z-index: 5;
   pointer-events: none;
 }
-.nowl::before {
+.nowl.dot::before {
   content: '';
   position: absolute;
   left: -4px;
-  top: -3.5px;
+  top: 50%;
   width: 8px;
   height: 8px;
   border-radius: 50%;
   background: var(--today);
+  transform: translateY(-50%);
 }
 
 /* small months */
