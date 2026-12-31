@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.6.0
+
+- Hide completed tasks with one click from the filter bar, the project filter menu, or the calendars sidebar, and undo immediately if you tick one by mistake.
+
 ## 0.5.1
 
 - Draw the current time in Day and Week views like Apple Calendar: a filled red time pill in the hour column connected to the current-time line across the grid.

@@ -48,4 +48,30 @@ export default async function (tab) {
   assert.equal(await tab.count('#pop .row', 'Lantern 2.0 release'), 1)
   await tab.press('#pop .row', 'Lantern 2.0 release')
   assert.ok((await tab.count('.blk', 'Lantern 2.0')) > 0)
+
+  // Hiding completed tasks hides finished work across views, offers Undo when ticking, and reveals on Search.
+  await load('day')
+  assert.equal(await tab.count('.ev', 'Try the new onboarding'), 1)
+  await tab.press('.ev .tk[aria-label="Done: Try the new onboarding"]')
+  assert.equal(await tab.count('.ev.done', 'Try the new onboarding'), 1)
+  await tab.press('button.dn[aria-label="Hide completed"]')
+  assert.equal(await tab.run(`document.querySelector('button.dn').getAttribute('aria-pressed')`), 'true')
+  assert.equal(await tab.count('.ev', 'Try the new onboarding'), 0)
+
+  // Searching for a hidden completed task and clicking it turns Hide completed off and shows it.
+  await tab.press('.gl[aria-label="Search"]')
+  await tab.set('#pop .fld', 'onboarding', 'input')
+  assert.equal(await tab.count('#pop .row', 'Try the new onboarding'), 1)
+  await tab.press('#pop .row', 'Try the new onboarding')
+  assert.equal(await tab.run(`document.querySelector('button.dn').getAttribute('aria-pressed')`), 'false')
+
+  // Ticking a task while Hide completed is active hides it at once and offers Undo.
+  await load('week')
+  await tab.press('button.dn[aria-label="Hide completed"]')
+  assert.equal(await tab.count('.ev', 'Try the new onboarding'), 1)
+  await tab.press('.ev .tk[aria-label="Done: Try the new onboarding"]')
+  assert.equal(await tab.count('.ev', 'Try the new onboarding'), 0)
+  assert.match(await tab.message(), /Finished Try the new onboarding/)
+  await tab.press('#busy button', 'Undo')
+  assert.equal(await tab.count('.ev', 'Try the new onboarding'), 1)
 }

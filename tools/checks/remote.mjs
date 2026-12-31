@@ -129,9 +129,10 @@ export default async function (tab) {
   assert.equal(await tab.count('#pop button', 'Delete'), 0)
   await tab.key('Escape')
 
-  // Sidebar allows filtering by project, while hiding project creation/editing and local settings.
+  // Sidebar allows filtering by project and hiding completed tasks, while hiding project creation/editing and local settings.
   await tab.press('.gl button[aria-label="Show calendars"]')
-  assert.equal(await tab.count('#side .add, #side .ed, #side select, #side [role="switch"]'), 0)
+  assert.equal(await tab.count('#side .add, #side .ed, #side select'), 0)
+  assert.equal(await tab.count('#side [role="switch"]'), 1, 'only the Hide completed view filter switch is shown')
   await tab.press('#side .chk', 'Engine')
   assert.match(await tab.run(`document.querySelector('#sum').textContent`), /Engine: \d+ ahead/)
   await tab.press('#sum button', 'Clear')

@@ -9,7 +9,7 @@ One calendar for you, your agents and your bots, inside [Orca](https://github.co
 - **See everyone's work together.** Day, week, month, year, and a plan view that works like a Gantt chart. There is a sidebar panel too.
 - **Plan releases.** Give a release a submit day and the number of working days its review takes. The calendar works out the answer date and warns you when the plan is late. Move the release and its open steps move with it.
 - **Highlight days.** Mark a launch, or a period such as "No releases", so nobody misses it.
-- **Filter** by person, bot, agent or project.
+- **Filter** by person, bot, agent or project, and hide completed tasks when you only want to see open work.
 - **Stay in charge.** When an agent wants to move your task or a release, nothing moves. You get a request with the old and new dates, you accept, decline or reply in your own words, and the agent gets a message with your answer.
 - **View another Orca machine's calendar.** When your Mac is paired with another Orca desktop or `orca serve` host, open that machine's `Calendar` workspace in read-only mode without mixing it with your local plans.
 

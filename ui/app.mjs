@@ -56,6 +56,7 @@ const IC = {
   who: '<circle cx="10" cy="7" r="3"/><path d="M4 16.500c.7-3 3-4.500 6-4.500s5.300 1.500 6 4.500"/>',
   hl: '<path d="M4 17h12M6 13l7-8.500 2.700 2.200L9 14.500H6z"/>',
   note: '<path d="M4 6h12M4 10h12M4 14h7"/>',
+  done: '<circle cx="10" cy="10" r="7"/><path d="m7 10.2 2.1 2.1L13.2 8"/>',
   clock: '<circle cx="10" cy="10" r="7"/><path d="M10 6v4l2.500 2"/>'
 }
 const I = (n, s = 18, f) => {
@@ -324,8 +325,9 @@ const say = (m, u, by) => {
 const log = (by, m) => S.said.push(m),
   get = (id) => S.ev.find((e) => e.id === id),
   full = (e) => e.title + (e.state ? ' ' + SHOWN[e.state] : '')
-/* filter: nothing chosen means everything. Who and project combine. With a person chosen, the releases they work on stay visible but dimmed */
-const hit = (e) => (!ui.fp.size || ui.fp.has(e.cal)) && (!ui.fw.size || ui.fw.has(e.who)),
+/* filter: nothing chosen means everything. Who, project and hideDone combine. With a person chosen, the releases they work on stay visible but dimmed */
+const hit = (e) =>
+    (!ui.hideDone || !e.done) && (!ui.fp.size || ui.fp.has(e.cal)) && (!ui.fw.size || ui.fw.has(e.who)),
   on = () => ui.fw.size + ui.fp.size > 0
 const vis = () => {
   const all = S.ev.concat(
@@ -362,8 +364,15 @@ const flip = (set, k) => {
 const clearF = () => {
   ui.fw.clear()
   ui.fp.clear()
+  ui.hideDone = false
   closePop()
   render()
+}
+function toggleDone() {
+  ui.hideDone = !ui.hideDone
+  const p = !$('#pop').hidden && $('#pop').dataset.k
+  render()
+  if (p === 'proj') projPop($('.pj'))
 }
 const ahead = (w, p) =>
   S.ev.filter(
@@ -480,6 +489,7 @@ const ring = (e) =>
         snap()
         tick(x)
         render()
+        if (ui.hideDone && x.done) say('Finished ' + x.title, 1)
       }
     },
     I('ok', 9)
@@ -1890,7 +1900,34 @@ const projBtn = () => {
     I('l', 13)
   )
 }
-const filters = () => h('div', { class: 'flt' }, whoBar(), projBtn())
+const doneBtn = () =>
+  h(
+    'button',
+    {
+      class: 'dn' + (ui.hideDone ? ' act' : ''),
+      'aria-label': 'Hide completed',
+      'aria-pressed': String(Boolean(ui.hideDone)),
+      title: ui.hideDone ? 'Completed tasks hidden — click to show' : 'Hide completed tasks',
+      onclick: toggleDone
+    },
+    I('done', 15),
+    h('span', {}, 'Hide done')
+  )
+const doneSwitch = () =>
+  h(
+    'div',
+    { class: 'chk' },
+    h('span', { class: 'sp' }, 'Hide completed'),
+    h('button', {
+      class: 'swt',
+      style: '--c:var(--focus)',
+      role: 'switch',
+      'aria-label': 'Hide completed',
+      'aria-checked': String(Boolean(ui.hideDone)),
+      onclick: toggleDone
+    })
+  )
+const filters = () => h('div', { class: 'flt' }, whoBar(), projBtn(), doneBtn())
 const busy = (k) => S.ev.some((e) => e.who === k && e.e >= TODAY - 30)
 const pRow = (k) =>
   h(
@@ -1921,6 +1958,7 @@ const projPop = (an) => {
     'Projects',
     h('div', { class: 'ph' }, 'Projects'),
     h('div', { style: 'margin:0 -6px' }, PROJ.map(pRow)),
+    h('div', { class: 'sec', style: 'margin:8px -6px 0;padding-top:6px' }, doneSwitch()),
     ui.fp.size > 0 &&
       h(
         'div',
@@ -2023,10 +2061,11 @@ function sidebar() {
       const l = Object.keys(WHO).filter((k) => WHO[k][2] === g)
       return l.length > 0 && h('div', {}, g !== 'you' && h('h2', {}, t), l.map(wRow))
     }),
-    !readOnly() &&
-      h(
-        'div',
-        {},
+    h(
+      'div',
+      {},
+      doneSwitch(),
+      !readOnly() && [
         h(
           'label',
           { class: 'chk' },
@@ -2066,7 +2105,8 @@ function sidebar() {
           })
         ),
         apple.available && !sample && appleRow()
-      ),
+      ]
+    ),
     h(
       'div',
       { id: 'mini' },
@@ -2867,6 +2907,7 @@ function search(an) {
                 if (!hit(e) && e.kind !== 'holiday') {
                   ui.fw.clear()
                   ui.fp.clear()
+                  if (e.done) ui.hideDone = false
                 }
                 if (ui.mode === 'panel') {
                   closePop()
@@ -3172,7 +3213,8 @@ const keep = () => {
         look: ui.look,
         dw: ui.dw,
         grp: ui.grp,
-        side: ui.side
+        side: ui.side,
+        hideDone: Boolean(ui.hideDone)
       })
     } catch {}
 }
@@ -3199,6 +3241,7 @@ function start(next) {
     dw: 40,
     grp: 'project',
     side: false,
+    hideDone: false,
     ...ui,
     ready: true,
     at: TODAY,
@@ -3307,7 +3350,7 @@ addEventListener('resize', () => {
 ui = { mode: document.body.dataset.page }
 try {
   const v = JSON.parse(localStorage.view || '{}')
-  for (const k of ['view', 'look', 'dw', 'grp', 'side']) if (v[k] != null) ui[k] = v[k]
+  for (const k of ['view', 'look', 'dw', 'grp', 'side', 'hideDone']) if (v[k] != null) ui[k] = v[k]
 } catch {}
 if (globalThis.orca?.plugin) {
   orca.plugin.on('calendar.changed', async ({ rev }) => {
