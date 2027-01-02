@@ -2,6 +2,8 @@
 
 One calendar for you, your agents and your bots, inside [Orca](https://github.com/stablyai/orca). They add their plans, highlight the days that matter, and ask before they move yours.
 
+Agent Calendar started as a side project built while developing our indie casual game studio at [oneyear.fun](https://oneyear.fun) (One Year Game Studio).
+
 ![A month with releases and bot work as large blocks](images/month.png)
 
 ## What you can do
